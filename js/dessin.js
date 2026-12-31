@@ -1,0 +1,125 @@
+// Zone de dessin : saisie d'un contour en un seul trait, à la souris ou au doigt.
+
+// Les points sont stockés entre 0 et 1 (fraction du côté du canvas, qui est
+// carré) : le tracé survit ainsi à un redimensionnement ou à une rotation.
+const DISTANCE_MIN = 0.003; // écart minimal entre deux points enregistrés
+const TAILLE_MIN = 0.08;    // en dessous, le tracé est ignoré (clic, geste raté)
+const EPAISSEUR = 3;        // en pixels CSS
+
+// États possibles, transmis à surChangement :
+// 'vide', 'en-cours', 'termine', 'trop-petit' (tracé ignoré, zone vidée)
+export function creerZoneDessin(canvas, surChangement = () => {}) {
+  const ctx = canvas.getContext('2d');
+  const style = getComputedStyle(canvas);
+  let points = [];
+  let etat = 'vide';
+  let pointeur = null; // identifiant du doigt ou de la souris en train de dessiner
+
+  function changerEtat(nouvelEtat) {
+    etat = nouvelEtat;
+    dessiner();
+    surChangement(etat);
+  }
+
+  function dessiner() {
+    const cote = canvas.clientWidth;
+    const echelle = canvas.width / cote;
+    ctx.setTransform(echelle, 0, 0, echelle, 0, 0);
+    ctx.clearRect(0, 0, cote, cote);
+    if (points.length === 0) return;
+
+    ctx.beginPath();
+    for (const [x, y] of points) ctx.lineTo(x * cote, y * cote);
+    if (etat === 'termine') {
+      ctx.closePath();
+      ctx.fillStyle = style.getPropertyValue('--trace-fond');
+      ctx.fill();
+    }
+    ctx.strokeStyle = style.getPropertyValue('--trace');
+    ctx.lineWidth = EPAISSEUR;
+    ctx.lineJoin = 'round';
+    ctx.lineCap = 'round';
+    ctx.stroke();
+  }
+
+  // Adapte la résolution interne du canvas à sa taille et à la densité d'écran.
+  function ajusterTaille() {
+    const cote = Math.round(canvas.clientWidth * (window.devicePixelRatio || 1));
+    if (cote === 0) return; // canvas masqué
+    if (canvas.width !== cote || canvas.height !== cote) {
+      canvas.width = cote;
+      canvas.height = cote;
+    }
+    dessiner();
+  }
+
+  function ajouterPoint(evenement) {
+    const cadre = canvas.getBoundingClientRect();
+    // Un trait qui sort du cadre longe le bord.
+    const borner = (v) => Math.min(1, Math.max(0, v));
+    const x = borner((evenement.clientX - cadre.left) / cadre.width);
+    const y = borner((evenement.clientY - cadre.top) / cadre.height);
+    const dernier = points.at(-1);
+    if (dernier && Math.hypot(x - dernier[0], y - dernier[1]) < DISTANCE_MIN) return;
+    points.push([x, y]);
+  }
+
+  function estTropPetit() {
+    const xs = points.map((p) => p[0]);
+    const ys = points.map((p) => p[1]);
+    const largeur = Math.max(...xs) - Math.min(...xs);
+    const hauteur = Math.max(...ys) - Math.min(...ys);
+    return points.length < 3 || Math.max(largeur, hauteur) < TAILLE_MIN;
+  }
+
+  canvas.addEventListener('pointerdown', (e) => {
+    // Un seul trait, un seul doigt, bouton principal de la souris.
+    if (etat === 'termine' || pointeur !== null || !e.isPrimary || e.button !== 0) return;
+    pointeur = e.pointerId;
+    canvas.setPointerCapture(pointeur); // suit le trait même hors du canvas
+    points = [];
+    ajouterPoint(e);
+    changerEtat('en-cours');
+  });
+
+  canvas.addEventListener('pointermove', (e) => {
+    if (e.pointerId !== pointeur) return;
+    // Positions intermédiaires regroupées par le navigateur : trait plus fidèle.
+    const groupe = e.getCoalescedEvents?.() ?? [];
+    for (const position of groupe.length > 0 ? groupe : [e]) ajouterPoint(position);
+    dessiner();
+  });
+
+  canvas.addEventListener('pointerup', (e) => {
+    if (e.pointerId !== pointeur) return;
+    pointeur = null;
+    ajouterPoint(e);
+    if (estTropPetit()) {
+      points = [];
+      changerEtat('trop-petit');
+    } else {
+      changerEtat('termine');
+    }
+  });
+
+  // Geste interrompu par le système (appel, notification...) : on repart de zéro.
+  canvas.addEventListener('pointercancel', (e) => {
+    if (e.pointerId === pointeur) recommencer();
+  });
+
+  function recommencer() {
+    pointeur = null;
+    points = [];
+    changerEtat('vide');
+  }
+
+  new ResizeObserver(ajusterTaille).observe(canvas);
+  window.addEventListener('resize', ajusterTaille); // changement de densité d'écran
+  ajusterTaille();
+
+  return {
+    recommencer,
+    // Copie du contour [[x, y], ...], sans répéter le premier point à la fin.
+    lireContour: () => points.map((p) => [...p]),
+  };
+}

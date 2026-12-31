@@ -3,6 +3,10 @@
   --texte: #22303c;
   --texte-discret: #5a6772;
   --accent: #1f5f8b;
+  --papier: #ffffff;
+  --bordure: #c9c5b8;
+  --trace: #1f5f8b;
+  --trace-fond: rgb(31 95 139 / 15%);
 }
 
 * {
@@ -43,4 +47,47 @@ footer {
 
 a {
   color: var(--accent);
+}
+
+#etat {
+  margin: 0 0 0.75rem;
+}
+
+#dessin {
+  display: block;
+  width: min(100%, 65vh);
+  aspect-ratio: 1;
+  margin: 0 auto;
+  border-radius: 0.5rem;
+  background: var(--papier);
+  /* Ombre plutôt que bordure, pour ne pas décaler les coordonnées du pointeur. */
+  box-shadow: 0 0 0 1px var(--bordure);
+  cursor: crosshair;
+  /* Le doigt dessine au lieu de faire défiler ou de zoomer la page. */
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+}
+
+.actions {
+  display: flex;
+  justify-content: center;
+  margin-top: 1rem;
+}
+
+button {
+  min-height: 2.75rem;
+  padding: 0 1.25rem;
+  border: 0;
+  border-radius: 0.5rem;
+  background: var(--accent);
+  color: #fff;
+  font: inherit;
+  cursor: pointer;
+}
+
+button:disabled {
+  opacity: 0.45;
+  cursor: default;
 }
