@@ -12,6 +12,7 @@ export function creerZoneDessin(canvas, surChangement = () => {}) {
   const ctx = canvas.getContext('2d');
   const style = getComputedStyle(canvas);
   let points = [];
+  let modele = null; // contour affiché sous le tracé, ou null
   let etat = 'vide';
   let pointeur = null; // identifiant du doigt ou de la souris en train de dessiner
 
@@ -26,16 +27,21 @@ export function creerZoneDessin(canvas, surChangement = () => {}) {
     const echelle = canvas.width / cote;
     ctx.setTransform(echelle, 0, 0, echelle, 0, 0);
     ctx.clearRect(0, 0, cote, cote);
-    if (points.length === 0) return;
+    if (modele) tracer(modele, '--modele', true);
+    if (points.length > 0) tracer(points, '--trace', etat === 'termine');
+  }
 
+  // couleur : variable CSS du trait ; celle du fond a le suffixe « -fond ».
+  function tracer(contour, couleur, ferme) {
+    const cote = canvas.clientWidth;
     ctx.beginPath();
-    for (const [x, y] of points) ctx.lineTo(x * cote, y * cote);
-    if (etat === 'termine') {
+    for (const [x, y] of contour) ctx.lineTo(x * cote, y * cote);
+    if (ferme) {
       ctx.closePath();
-      ctx.fillStyle = style.getPropertyValue('--trace-fond');
+      ctx.fillStyle = style.getPropertyValue(`${couleur}-fond`);
       ctx.fill();
     }
-    ctx.strokeStyle = style.getPropertyValue('--trace');
+    ctx.strokeStyle = style.getPropertyValue(couleur);
     ctx.lineWidth = EPAISSEUR;
     ctx.lineJoin = 'round';
     ctx.lineCap = 'round';
@@ -119,6 +125,11 @@ export function creerZoneDessin(canvas, surChangement = () => {}) {
 
   return {
     recommencer,
+    // Affiche un contour (coordonnées entre 0 et 1) sous le tracé ; null l'efface.
+    afficherModele(contour) {
+      modele = contour;
+      dessiner();
+    },
     // Copie du contour [[x, y], ...], sans répéter le premier point à la fin.
     lireContour: () => points.map((p) => [...p]),
   };

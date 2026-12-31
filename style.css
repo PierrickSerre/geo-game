@@ -7,6 +7,8 @@
   --bordure: #c9c5b8;
   --trace: #1f5f8b;
   --trace-fond: rgb(31 95 139 / 15%);
+  --modele: #b5532a;
+  --modele-fond: rgb(181 83 42 / 15%);
 }
 
 * {
@@ -51,6 +53,17 @@ a {
 
 #etat {
   margin: 0 0 0.75rem;
+}
+
+.choix {
+  margin: 0 0 0.75rem;
+}
+
+select {
+  max-width: 100%;
+  min-height: 2.75rem;
+  padding: 0 0.5rem;
+  font: inherit;
 }
 
 #dessin {
