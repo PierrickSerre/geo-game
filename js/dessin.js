@@ -79,6 +79,10 @@ export function creerZoneDessin(canvas, surChangement = () => {}) {
     return points.length < 3 || Math.max(largeur, hauteur) < TAILLE_MIN;
   }
 
+  // Désactive les gestes tactiles natifs : sans cela, Chrome peut ignorer
+  // le premier appui sur un bouton après un tracé rapide.
+  canvas.addEventListener('touchstart', (e) => e.preventDefault(), { passive: false });
+
   canvas.addEventListener('pointerdown', (e) => {
     // Un seul trait, un seul doigt, bouton principal de la souris.
     // Rien tant qu'un modèle est affiché.

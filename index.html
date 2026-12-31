@@ -5,7 +5,8 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Géo-dessin : les départements de mémoire</title>
   <meta name="description" content="Dessinez de mémoire le contour des départements français.">
-  <link rel="icon" href="data:,">
+  <meta name="theme-color" content="#f6f4ee">
+  <link rel="icon" type="image/svg+xml" href="icone.svg">
   <link rel="stylesheet" href="style.css">
   <script type="module" src="js/jeu.js"></script>
 </head>
@@ -32,11 +33,12 @@
         <button id="commencer" type="button" disabled>Commencer</button>
       </div>
       <p id="chargement" role="status">Chargement des départements...</p>
+      <noscript><p>Ce jeu a besoin de JavaScript pour fonctionner.</p></noscript>
     </section>
 
     <section id="manche" hidden>
       <p id="progression" class="discret"></p>
-      <h2 id="nom"></h2>
+      <h2 id="nom" tabindex="-1"></h2>
       <p id="etat" role="status"></p>
       <canvas id="dessin" role="img" aria-label="Zone de dessin"></canvas>
       <div class="actions">
@@ -51,7 +53,7 @@
     </section>
 
     <section id="fin" hidden>
-      <h2>Partie terminée</h2>
+      <h2 id="titre-fin" tabindex="-1">Partie terminée</h2>
       <p id="total" class="total"></p>
       <p id="mention-facile" class="discret">Mode facile</p>
       <ol id="details" class="details"></ol>

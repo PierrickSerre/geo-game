@@ -102,7 +102,9 @@ a {
 
 #dessin {
   display: block;
-  width: min(100%, 65vh);
+  /* Laisse la place du texte et des boutons (16rem), pour jouer sans défiler. */
+  width: min(100%, max(12rem, 100vh - 16rem));
+  width: min(100%, max(12rem, 100dvh - 16rem));
   aspect-ratio: 1;
   margin: 0 auto;
   border-radius: 0.5rem;
@@ -154,6 +156,17 @@ button {
   color: #fff;
   font: inherit;
   cursor: pointer;
+  touch-action: manipulation; /* pas de zoom au double appui */
+}
+
+:focus-visible {
+  outline: 3px solid var(--modele);
+  outline-offset: 2px;
+}
+
+/* Titres qui reçoivent le focus par le code, sans être interactifs. */
+[tabindex="-1"]:focus {
+  outline: none;
 }
 
 .secondaire {
@@ -165,4 +178,57 @@ button {
 button:disabled {
   opacity: 0.45;
   cursor: default;
+}
+
+/* Pendant une manche, l'en-tête laisse la place au dessin. */
+.en-jeu header p {
+  display: none;
+}
+
+.en-jeu h1 {
+  color: var(--texte-discret);
+  font-size: 1rem;
+}
+
+.en-jeu main {
+  padding: 0.5rem 0 1.5rem;
+}
+
+/* Téléphone en paysage : dessin à gauche, texte et boutons à droite. */
+@media (orientation: landscape) and (max-height: 500px) {
+  .en-jeu {
+    max-width: none;
+  }
+
+  .en-jeu header {
+    display: none;
+  }
+
+  .en-jeu main {
+    padding-top: 0;
+  }
+
+  #manche {
+    display: grid;
+    grid-template-columns: auto 1fr;
+    grid-template-rows: repeat(4, auto) 1fr;
+    column-gap: 1.5rem;
+  }
+
+  #manche > * {
+    grid-column: 2;
+  }
+
+  #manche > #dessin {
+    grid-column: 1;
+    grid-row: 1 / -1;
+    width: min(55vw, 100vh - 2rem);
+    width: min(55vw, 100dvh - 2rem);
+  }
+
+  #manche .actions,
+  #manche .legende {
+    flex-wrap: wrap;
+    justify-content: flex-start;
+  }
 }

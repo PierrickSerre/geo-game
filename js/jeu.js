@@ -27,6 +27,14 @@ const zone = creerZoneDessin($('dessin'), (etat) => {
 
 function afficherEcran(ecran) {
   for (const e of ecrans) e.hidden = e !== ecran;
+  document.body.classList.toggle('en-jeu', ecran === $('manche')); // en-tête réduit
+  window.scrollTo(0, 0);
+}
+
+// Place le focus sans faire défiler la page : l'élément actif vient souvent
+// d'être masqué, ce qui perdrait les utilisateurs du clavier ou d'un lecteur d'écran.
+function donnerFocus(id) {
+  $(id).focus({ preventScroll: true });
 }
 
 // Tirage sans doublon (mélange de Fisher-Yates, arrêté après n éléments).
@@ -59,6 +67,7 @@ function commencerManche() {
   $('nom').textContent = `${nom} (${code})`;
   afficherResultat(false);
   zone.recommencer();
+  donnerFocus('nom');
 
   if (partie.facile) {
     zone.montrer(...cadrer([contour])); // le dessin est bloqué pendant ce temps
@@ -83,6 +92,7 @@ function valider() {
   $('suivant').textContent =
     partie.scores.length < NB_MANCHES ? 'Département suivant' : 'Voir le résultat';
   afficherResultat(true);
+  donnerFocus('suivant');
 }
 
 function continuer() {
@@ -102,13 +112,20 @@ function terminerPartie() {
     return ligne;
   }));
   afficherEcran($('fin'));
+  donnerFocus('titre-fin');
 }
 
 $('commencer').addEventListener('click', commencerPartie);
-$('recommencer').addEventListener('click', zone.recommencer);
+$('recommencer').addEventListener('click', () => {
+  zone.recommencer();
+  donnerFocus('nom');
+});
 $('valider').addEventListener('click', valider);
 $('suivant').addEventListener('click', continuer);
-$('rejouer').addEventListener('click', () => afficherEcran($('accueil')));
+$('rejouer').addEventListener('click', () => {
+  afficherEcran($('accueil'));
+  donnerFocus('commencer');
+});
 
 try {
   departements = await chargerDepartements();
