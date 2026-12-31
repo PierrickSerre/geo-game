@@ -1,0 +1,46 @@
+:root {
+  --fond: #f6f4ee;
+  --texte: #22303c;
+  --texte-discret: #5a6772;
+  --accent: #1f5f8b;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  display: flex;
+  flex-direction: column;
+  min-height: 100vh;
+  max-width: 40rem;
+  margin: 0 auto;
+  padding: 1rem;
+  background: var(--fond);
+  color: var(--texte);
+  font-family: system-ui, sans-serif;
+  line-height: 1.5;
+}
+
+h1 {
+  margin: 0;
+  line-height: 1.2;
+}
+
+header p {
+  margin: 0.25rem 0 0;
+}
+
+main {
+  flex: 1;
+  padding: 1.5rem 0;
+}
+
+footer {
+  color: var(--texte-discret);
+  font-size: 0.85rem;
+}
+
+a {
+  color: var(--accent);
+}
