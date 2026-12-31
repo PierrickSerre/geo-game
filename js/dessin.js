@@ -116,6 +116,7 @@ export function creerZoneDessin(canvas, surChangement = () => {}) {
   function recommencer() {
     pointeur = null;
     points = [];
+    modele = null;
     changerEtat('vide');
   }
 
@@ -125,9 +126,11 @@ export function creerZoneDessin(canvas, surChangement = () => {}) {
 
   return {
     recommencer,
-    // Affiche un contour (coordonnées entre 0 et 1) sous le tracé ; null l'efface.
-    afficherModele(contour) {
-      modele = contour;
+    // Remplace le tracé par sa version recadrée et affiche le vrai contour
+    // dessous (coordonnées entre 0 et 1). recommencer() efface les deux.
+    superposer(trace, vraiContour) {
+      points = trace;
+      modele = vraiContour;
       dessiner();
     },
     // Copie du contour [[x, y], ...], sans répéter le premier point à la fin.

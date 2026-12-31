@@ -47,16 +47,17 @@ export function projeter(anneau) {
   return anneau.map(([longitude, latitude]) => [longitude * facteur, -latitude]);
 }
 
-// Centre un contour dans le carré [0, 1] x [0, 1], sans le déformer.
-export function cadrer(contour, marge = 0.1) {
-  const { minX, maxX, minY, maxY } = limites(contour);
+// Centre des contours dans le carré [0, 1] x [0, 1], sans les déformer
+// et en gardant leurs positions relatives.
+export function cadrer(contours, marge = 0.1) {
+  const { minX, maxX, minY, maxY } = limites(contours.flat());
   const echelle = (1 - 2 * marge) / Math.max(maxX - minX, maxY - minY);
   const centreX = (minX + maxX) / 2;
   const centreY = (minY + maxY) / 2;
-  return contour.map(([x, y]) => [
+  return contours.map((contour) => contour.map(([x, y]) => [
     0.5 + (x - centreX) * echelle,
     0.5 + (y - centreY) * echelle,
-  ]);
+  ]));
 }
 
 function limites(points) {
