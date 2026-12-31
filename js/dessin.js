@@ -24,6 +24,7 @@ export function creerZoneDessin(canvas, surChangement = () => {}) {
 
   function dessiner() {
     const cote = canvas.clientWidth;
+    if (cote === 0) return; // canvas masqué : redessiné dès qu'il réapparaît
     const echelle = canvas.width / cote;
     ctx.setTransform(echelle, 0, 0, echelle, 0, 0);
     ctx.clearRect(0, 0, cote, cote);
@@ -80,7 +81,8 @@ export function creerZoneDessin(canvas, surChangement = () => {}) {
 
   canvas.addEventListener('pointerdown', (e) => {
     // Un seul trait, un seul doigt, bouton principal de la souris.
-    if (etat === 'termine' || pointeur !== null || !e.isPrimary || e.button !== 0) return;
+    // Rien tant qu'un modèle est affiché.
+    if (etat === 'termine' || modele || pointeur !== null || !e.isPrimary || e.button !== 0) return;
     pointeur = e.pointerId;
     canvas.setPointerCapture(pointeur); // suit le trait même hors du canvas
     points = [];
@@ -126,6 +128,12 @@ export function creerZoneDessin(canvas, surChangement = () => {}) {
 
   return {
     recommencer,
+    // Montre un contour seul et bloque le dessin, jusqu'à recommencer().
+    montrer(contour) {
+      points = [];
+      modele = contour;
+      dessiner();
+    },
     // Remplace le tracé par sa version recadrée et affiche le vrai contour
     // dessous (coordonnées entre 0 et 1). recommencer() efface les deux.
     superposer(trace, vraiContour) {
