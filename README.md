@@ -1,0 +1,60 @@
+# Géo-dessin
+
+Un jeu web de géographie : dessinez de mémoire le contour des départements
+français, le jeu note la précision de votre tracé.
+
+**Jouer : https://pierrickserre.github.io/geo-game/**
+
+## Règles
+
+- Une partie compte 5 départements de métropole, tirés au hasard.
+- Chaque contour se dessine d'un seul trait, à la souris ou au doigt. La forme
+  se referme toute seule.
+- Seule la forme est notée, sur 100. La taille et la position ne comptent pas,
+  mais l'orientation compte : gardez le nord en haut.
+- En mode facile, la silhouette s'affiche 3 secondes avant de dessiner.
+
+## Lancer en local
+
+Le projet est en HTML, CSS et JavaScript, sans dépendance ni compilation. Il
+faut seulement un serveur local, car les modules ES ne se chargent pas en
+`file://` :
+
+```bash
+python3 -m http.server 8000
+```
+
+Ouvrez ensuite http://localhost:8000. L'extension Live Server de VS Code
+convient aussi.
+
+Tests du score (Node 22 ou plus récent) :
+
+```bash
+node --test tests/score.test.js
+```
+
+## Organisation du code
+
+| Fichier | Rôle |
+|---|---|
+| `js/jeu.js` | Déroulé de la partie et interface |
+| `js/dessin.js` | Zone de dessin |
+| `js/geo.js` | Chargement et projection des contours |
+| `js/score.js` | Calcul du score |
+| `data/departements.geojson` | Contours des départements |
+
+## Calcul du score
+
+Les deux contours sont ramenés à 200 points équidistants, centrés, puis mis à la
+même échelle. L'écart est la distance moyenne d'un contour à l'autre, mesurée
+dans les deux sens. Le barème se règle avec `ECART_PARFAIT` et `ECART_NUL`, en
+haut de `js/score.js`.
+
+Pour les départements en plusieurs morceaux, seul le plus grand est gardé : les
+îles et les enclaves sont ignorées.
+
+## Données
+
+Contours : IGN, Admin Express, édition 2018, simplifiés par le projet
+[france-geojson](https://github.com/gregoiredavid/france-geojson) et diffusés
+sous [Licence Ouverte](https://www.etalab.gouv.fr/licence-ouverte-open-licence/).
