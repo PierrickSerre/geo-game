@@ -6,7 +6,8 @@ import { drawMap, drawRouteMap } from './map.js';
 import { MODES, MYSTERY_TRIES } from './progress.js';
 import { findNeighbors, shortestPath } from './route.js';
 import { compare, level } from './score.js';
-import { isRanked, SETTINGS } from './settings.js';
+import { isRanked } from './settings.js';
+import { buildSettings, listSettings, make } from './settings-form.js';
 
 const SOLO_MODES = ['draw', 'route', 'mystery'];
 const DAILY_ROUNDS = 5;
@@ -16,14 +17,6 @@ const SAMPLE_MYSTERY = { hidden: '43', guesses: [['35', 'cold'], ['51', 'cool'],
 
 const $ = (id) => document.getElementById(id);
 const plural = (n, word) => `${n} ${word}${n > 1 ? 's' : ''}`;
-
-// Creates an element with its text and attributes.
-function make(tag, text = '', attributes = {}) {
-  const element = document.createElement(tag);
-  element.textContent = text;
-  for (const [name, value] of Object.entries(attributes)) element.setAttribute(name, value);
-  return element;
-}
 
 // Long and short versions of a text: the style sheet shows one of them.
 function fillBoth(element, [long, short]) {
@@ -36,39 +29,6 @@ export function createPages({ progress, settings }) {
   let playerMap = null;
   const illustrated = new Set(); // illustrations already drawn
 
-  // --- Settings ---
-
-  // One row of choices per setting. onChange() is called after each choice.
-  function buildSettings(element, mode, onChange = () => {}) {
-    element.replaceChildren(...Object.entries(SETTINGS[mode])
-      .map(([name, { label, options }]) => {
-        const group = make('fieldset');
-        const choices = make('div', '', { class: 'choices' });
-        for (const [value, text] of options) {
-          const choice = make('label');
-          const input = make('input', '', { type: 'radio', name: `${mode}-${name}`, value });
-          input.checked = settings.get(mode)[name] === value;
-          input.addEventListener('change', () => {
-            settings.set(mode, name, value);
-            onChange();
-          });
-          choice.append(input, make('span', text));
-          choices.append(choice);
-        }
-        group.append(make('legend', label), choices);
-        return group;
-      }));
-  }
-
-  // Settings of a received duel, which cannot be changed.
-  function listSettings(element, mode, values) {
-    element.replaceChildren(...Object.entries(SETTINGS[mode]).map(([name, { label, options }]) => {
-      const row = make('p', label, { class: 'setting' });
-      row.append(make('b', options.find(([value]) => value === values[name])[1]));
-      return row;
-    }));
-  }
-
   // --- Duel ---
 
   // received: the duel to take up, or null to start one.
@@ -76,7 +36,7 @@ export function createPages({ progress, settings }) {
     $('duel-title').textContent = received ? `${received.players[0].nickname} vous défie !` : 'Défiez un ami';
     $('duel-play').textContent = received ? 'Relever le défi' : 'Commencer';
     if (received) listSettings($('settings-duel'), 'duel', received);
-    else buildSettings($('settings-duel'), 'duel', () => renderDuelMode(null));
+    else buildSettings($('settings-duel'), settings, 'duel', () => renderDuelMode(null));
     renderDuelMode(received);
   }
 
@@ -87,7 +47,7 @@ export function createPages({ progress, settings }) {
     $('duel-text').textContent = `${received ? accept : start} ${rule}`;
     const rows = $('settings-duel-mode');
     if (received) listSettings(rows, `duel-${mode}`, received.settings);
-    else buildSettings(rows, `duel-${mode}`);
+    else buildSettings(rows, settings, `duel-${mode}`);
     for (const m of SOLO_MODES) $(`art-duel-${m}`).toggleAttribute('hidden', m !== mode);
     illustrate(`duel-${mode}`);
   }
@@ -289,7 +249,7 @@ export function createPages({ progress, settings }) {
     map: () => renderMap(),
   };
 
-  for (const mode of SOLO_MODES) buildSettings($(`settings-${mode}`), mode, () => renderRecord(mode));
+  for (const mode of SOLO_MODES) buildSettings($(`settings-${mode}`), settings, mode, () => renderRecord(mode));
   for (const mode of MODES) $(`map-${mode}`).addEventListener('click', () => renderMap(mode));
 
   return {

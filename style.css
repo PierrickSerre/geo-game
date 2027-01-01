@@ -195,7 +195,6 @@ button.subtle {
 .topbar {
   display: flex;
   align-items: center;
-  justify-content: space-between;
   gap: 1rem;
   min-height: 3.75rem;
   padding: 0.25rem clamp(1rem, 3vw, 2.5rem);
@@ -207,6 +206,11 @@ button.subtle {
   gap: 0.6rem;
   font-size: 1.4rem;
   text-decoration: none;
+}
+
+/* Everything after the logo is on the right. */
+.topbar h1 {
+  margin-right: auto;
 }
 
 /* Main navigation: in the top bar, or at the bottom of the screen on phones. Hidden while playing. */
@@ -367,11 +371,14 @@ footer {
   display: none;
 }
 
-/* Phone: during a round, the bar only keeps the logo icon. */
+/* Phone: during a round, the preferences take the place of the logo. */
 @media (max-width: 40rem) {
-  :is([data-screen="round"], [data-screen="route"], [data-screen="mystery"]) .logo span {
-    position: absolute;
-    clip-path: inset(50%);
+  :is([data-screen="round"], [data-screen="route"], [data-screen="mystery"]) h1 {
+    display: none;
+  }
+
+  :is([data-screen="round"], [data-screen="route"], [data-screen="mystery"]) #preferences-open {
+    margin: 0 auto 0 -0.6rem;
   }
 
   .dots {
@@ -414,9 +421,13 @@ footer {
   }
 }
 
-/* In a duel, both totals take the place of the logo on phones. */
+/* In a drawing duel, both totals and the five dots need the whole bar. */
 @media (max-width: 30rem) {
-  .topbar:has(#scoreboard:not([hidden]) #unit[hidden]) .logo img {
+  [data-screen="round"] .topbar:has(#unit[hidden]) {
+    justify-content: flex-end;
+  }
+
+  [data-screen="round"] .topbar:has(#unit[hidden]) #preferences-open {
     display: none;
   }
 
@@ -489,6 +500,10 @@ footer {
 
 .dialog .actions {
   margin-top: 0.7rem;
+}
+
+.dialog .settings {
+  margin-top: 0.5rem;
 }
 
 /* Raised map */
@@ -890,39 +905,22 @@ a.card:hover .thumb {
   background: var(--panel);
 }
 
-.settings fieldset {
+/* Two groups of rows in a duel: the mode, then its settings. */
+.settings > div:not(.setting) {
+  display: contents;
+}
+
+/* A name and its choices, or its value in a received duel. */
+.setting {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 0.75rem;
-  min-width: 0;
-  margin: 0;
-  padding: 0;
-  border: 0;
-}
-
-/* Two groups of rows in a duel: the mode, then its settings. */
-.settings > div {
-  display: contents;
-}
-
-/* Setting of a received duel: nothing to choose. */
-.setting {
-  display: flex;
-  justify-content: space-between;
-  gap: 1rem;
   font-weight: 600;
 }
 
 .setting b {
   color: var(--sun);
-}
-
-/* "float" lets the legend take part in the row. */
-.settings legend {
-  float: left;
-  padding: 0;
-  font-weight: 600;
 }
 
 .choices {
@@ -1021,6 +1019,13 @@ a.card:hover .thumb {
   }
 }
 
+/* Most phones, browser bars included: room for the four settings above the play button. */
+@media (max-width: 40rem) and (max-height: 45rem) {
+  #page-route .art {
+    display: none;
+  }
+}
+
 /* On a shorter screen, it would cover the settings. */
 @media (max-width: 40rem) and (min-height: 40rem) {
   #page-draw button.play,
@@ -1037,11 +1042,8 @@ a.card:hover .thumb {
     padding: 0.8rem 0.7rem;
   }
 
-  .settings fieldset {
+  .setting {
     gap: 0.4rem;
-  }
-
-  .settings legend {
     font-size: 0.9rem;
   }
 
@@ -2573,4 +2575,10 @@ button.link {
     animation: none !important;
     transition: none !important;
   }
+}
+
+/* Same thing, chosen in the preferences. */
+[data-reduced-motion] * {
+  animation: none !important;
+  transition: none !important;
 }

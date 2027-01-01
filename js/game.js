@@ -1,5 +1,5 @@
 // Entry point: flow of a drawing game (rounds, final result), and links between pages and games.
-import { animate, easeOut } from './animation.js';
+import { animate, easeOut, prefersReducedMotion } from './animation.js';
 import { overlay, thumbnail } from './art.js';
 import { createClock } from './clock.js';
 import { dailyNumber, pickDaily, shareText, timeLeft } from './daily.js';
@@ -14,12 +14,14 @@ import { drawMiniMap, drawSummaryMap } from './map.js';
 import { createMysteryScreen } from './mystery-screen.js';
 import { createNavigation, PAGES, readHash } from './navigation.js';
 import { createPages } from './pages.js';
+import { createPreferences } from './preferences.js';
 import { createProgress } from './progress.js';
 import { pickRoutes } from './route.js';
 import { createRouteScreen } from './route-screen.js';
 import { compare, level, resample } from './score.js';
 import { baseSettings, createSettings, isRanked } from './settings.js';
 import { share } from './share.js';
+import { listenToPlayer, playScore, playSound } from './sound.js';
 
 const ROUND_COUNT = 5; // daily challenge
 const MYSTERY_SEED = 1000; // another series of picks than the daily challenge
@@ -76,7 +78,7 @@ let miniMap = null; // locates the department after validation
 // model, previous, rival }] }, plus: ranked for a drawing game; number for the daily challenge;
 // kind (mode of the rounds), settings, nickname, opponent (null until they have played) and the
 // received link for a duel. Without a drawing when time is up, drawing and trace are null. For a duel
-// on the map, picks and results are those of duel.js.
+// on the map, picks and results are those of duel.js. At the end, outcome is the name of its sound.
 let game = null;
 let receivedDuel = null; // { link, mode, settings, picks, players } waiting for the nickname
 let previewTimer = null;
@@ -94,6 +96,8 @@ const board = createDrawingArea($('drawing'), (state) => {
   $('status').textContent = MESSAGES[state];
   $('reset').disabled = state !== 'done';
   $('submit').disabled = state !== 'done';
+  if (state === 'done') playSound('stroke');
+  if (state === 'too-small') playSound('refused');
 });
 
 const pickVerdict = (list, score) => list.find(([minimum]) => score >= minimum)[1];
@@ -295,6 +299,7 @@ function showDuelEnd() {
   }
   const rivalTotal = duelTotal(opponent);
   const won = compareScores(kind, total, rivalTotal) > 0;
+  if (total !== rivalTotal) game.outcome = won ? 'victory' : 'defeat';
   let title = `${won ? nickname : opponent.nickname} l'emporte !`;
   if (!viewing) title = won ? 'Victoire !' : 'Défaite...';
   if (total === rivalTotal) title = 'Égalité parfaite !';
@@ -350,6 +355,7 @@ function showPreview(outline) {
   const countDown = () => {
     $('countdown').hidden = remaining === 0;
     $('countdown').textContent = remaining;
+    playSound(remaining === 0 ? 'go' : 'tick');
     if (remaining === 0) {
       board.reset();
       clock.start(game.seconds, timeUp);
@@ -450,11 +456,18 @@ function showResult(result, verdict) {
   $('status').textContent = `Score : ${score} / 100. ${verdict}`;
   $('verdict').textContent = verdict;
   $('result').dataset.level = level(score);
-  stopScore = animate(SCORE_DURATION, (t) => {
+  const stopCounting = animate(SCORE_DURATION, (t) => {
     const value = Math.round(score * easeOut(t));
     $('score').textContent = value;
     $('gauge').style.width = `${value}%`;
   });
+  const stopSound = result.trace
+    ? playScore(score, prefersReducedMotion() ? 0 : SCORE_DURATION / 1000, level(score))
+    : playSound('timeUp');
+  stopScore = () => {
+    stopCounting();
+    stopSound();
+  };
   renderScoreboard();
   $('next').textContent =
     game.results.length < game.picks.length ? 'Département suivant' : 'Voir le résultat';
@@ -463,8 +476,10 @@ function showResult(result, verdict) {
 }
 
 function advance() {
-  if (game.results.length === game.picks.length) showEnd();
-  else if (onMap()) startMapRound();
+  if (game.results.length === game.picks.length) {
+    showEnd();
+    playSound(game.outcome);
+  } else if (onMap()) startMapRound();
   else startRound();
 }
 
@@ -479,6 +494,7 @@ function gameTitle() {
 
 function showEnd() {
   const total = gameTotal();
+  game.outcome = 'end';
   stopScore();
   board.reset();
   $('end-title').textContent = pickVerdict(GAME_VERDICTS, total / game.picks.length);
@@ -517,6 +533,7 @@ function showRecord(total) {
   }
   const record = progress.saveGame(countedMode(), total);
   const beaten = total > (record ?? 0);
+  if (beaten) game.outcome = 'record';
   $('record').classList.toggle('new', beaten);
   $('record').textContent = beaten ? 'Nouveau record !' : `Record : ${record ?? 0}`;
 }
@@ -641,6 +658,8 @@ async function canLeave() {
 }
 
 const navigation = createNavigation({ open, canLeave });
+listenToPlayer();
+createPreferences(settings);
 
 for (const page of ['home', 'daily']) $(`${page}-daily-play`).addEventListener('click', openDaily);
 $('play-draw').addEventListener('click', startDraw);

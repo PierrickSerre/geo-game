@@ -1,7 +1,14 @@
-// Small animations, skipped when the system asks for reduced motion.
+// Small animations, skipped when the player or the system asks for reduced motion.
+
+let reduced = false; // choice of the player
 
 export const prefersReducedMotion = () =>
-  window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  reduced || window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+export function setReducedMotion(value) {
+  reduced = value;
+  document.documentElement.toggleAttribute('data-reduced-motion', value); // for the style sheet
+}
 
 // Calls onFrame(progress), from 0 to 1, over the given duration (in ms). Returns a function that
 // stops the animation.

@@ -6,7 +6,9 @@ import { showRival } from './rival.js';
 import { createRun, routesText } from './route.js';
 import { isRanked } from './settings.js';
 import { share } from './share.js';
+import { playSound } from './sound.js';
 
+const AFTER_GUESS = 0.25; // in seconds: the sound of the result follows that of the last guess
 const STATE_LABELS = { good: 'sur la route', detour: 'un détour', far: 'trop loin', hint: 'coup de pouce' };
 
 const $ = (id) => document.getElementById(id);
@@ -28,7 +30,7 @@ export function createRouteScreen(app) {
   const field = createDepartmentField($('route-form'), departments, {
     isNamed: (code) => code === run.start || code === run.end || run.named.some((n) => n.code === code),
     onPick: play,
-    onUnknown: (message) => announce(message),
+    onUnknown: refuse,
   });
 
   const plural = (n, word) => `${n} ${word}${n > 1 ? 's' : ''}`;
@@ -79,6 +81,11 @@ export function createRouteScreen(app) {
     $('route-message').dataset.state = state;
   }
 
+  function refuse(message) {
+    playSound('refused');
+    announce(message);
+  }
+
   // Tries left, departments named and buttons of the moment.
   function renderStatus() {
     const { tries, named, linked, lost } = run;
@@ -108,8 +115,8 @@ export function createRouteScreen(app) {
     const name = names.get(code);
     const state = run.guess(code);
     field.clear();
-    if (state === 'already') announce(`${name} est déjà sur la carte.`);
-    else if (state === 'isolated') announce('La Corse ne touche aucun autre département : essai non compté.');
+    if (state === 'already') refuse(`${name} est déjà sur la carte.`);
+    else if (state === 'isolated') refuse('La Corse ne touche aucun autre département : essai non compté.');
     else place(code, state, `${name} : ${{
       good: 'sur la bonne route !', detour: 'pas loin, mais ça rallonge.', far: 'trop loin de la route.',
     }[state]}`);
@@ -125,6 +132,7 @@ export function createRouteScreen(app) {
   function place(code, state, message) {
     franceMap.mark(code, state);
     announce(message, state);
+    playSound(state);
     if (run.linked) arrive();
     else if (run.lost) lose();
     renderStatus();
@@ -148,6 +156,7 @@ export function createRouteScreen(app) {
     const { named, minimum, completed } = run;
     clock.stop();
     franceMap.drawRoute(run.bestRoute());
+    playSound(run.isPerfect() ? 'perfect' : 'success', AFTER_GUESS);
     if (duel) {
       endDuelRound();
       return;
@@ -179,6 +188,8 @@ export function createRouteScreen(app) {
     // In a duel, the usual color is the opponent's.
     missing.forEach((code) => franceMap.mark(code, duel ? 'hint' : 'missed'));
     franceMap.drawRoute(run.bestRoute());
+    const beaten = !duel && ranked && completed > record;
+    playSound(beaten ? 'record' : 'fail', AFTER_GUESS);
     if (duel) {
       endDuelRound(reason, missing);
       return;
@@ -186,7 +197,6 @@ export function createRouteScreen(app) {
     $('route-title').textContent = completed > 0
       ? `${plural(completed, 'trajet')} d'affilée` : reason;
     announce(`${completed > 0 ? `${reason} ` : ''}Il manquait : ${toList(missing)}.`);
-    const beaten = ranked && completed > record;
     $('route-record').textContent = beaten ? 'Nouveau record !' : `Record : ${plural(record, 'trajet')}`;
     if (!ranked) $('route-record').textContent = 'Partie libre : ne compte pas pour le record.';
     $('route-record').classList.toggle('new', beaten);

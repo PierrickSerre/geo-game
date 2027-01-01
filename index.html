@@ -23,31 +23,34 @@
   <link rel="preload" href="fonts/rubik-italic.woff2" as="font" type="font/woff2" crossorigin>
   <!-- On every release, increase every ?v= number below: browsers then reload all
        files together, instead of mixing old cached versions with new ones. -->
-  <link rel="stylesheet" href="style.css?v=11">
+  <link rel="stylesheet" href="style.css?v=12">
   <script type="importmap">
     {
       "imports": {
-        "./js/animation.js": "./js/animation.js?v=11",
-        "./js/art.js": "./js/art.js?v=11",
-        "./js/clock.js": "./js/clock.js?v=11",
-        "./js/map.js": "./js/map.js?v=11",
-        "./js/mystery.js": "./js/mystery.js?v=11",
-        "./js/mystery-screen.js": "./js/mystery-screen.js?v=11",
-        "./js/daily.js": "./js/daily.js?v=11",
-        "./js/department-field.js": "./js/department-field.js?v=11",
-        "./js/dialog.js": "./js/dialog.js?v=11",
-        "./js/drawing.js": "./js/drawing.js?v=11",
-        "./js/duel.js": "./js/duel.js?v=11",
-        "./js/navigation.js": "./js/navigation.js?v=11",
-        "./js/pages.js": "./js/pages.js?v=11",
-        "./js/settings.js": "./js/settings.js?v=11",
-        "./js/rival.js": "./js/rival.js?v=11",
-        "./js/route-screen.js": "./js/route-screen.js?v=11",
-        "./js/geo.js": "./js/geo.js?v=11",
-        "./js/share.js": "./js/share.js?v=11",
-        "./js/progress.js": "./js/progress.js?v=11",
-        "./js/score.js": "./js/score.js?v=11",
-        "./js/route.js": "./js/route.js?v=11"
+        "./js/animation.js": "./js/animation.js?v=12",
+        "./js/art.js": "./js/art.js?v=12",
+        "./js/clock.js": "./js/clock.js?v=12",
+        "./js/map.js": "./js/map.js?v=12",
+        "./js/mystery.js": "./js/mystery.js?v=12",
+        "./js/mystery-screen.js": "./js/mystery-screen.js?v=12",
+        "./js/daily.js": "./js/daily.js?v=12",
+        "./js/department-field.js": "./js/department-field.js?v=12",
+        "./js/dialog.js": "./js/dialog.js?v=12",
+        "./js/drawing.js": "./js/drawing.js?v=12",
+        "./js/duel.js": "./js/duel.js?v=12",
+        "./js/navigation.js": "./js/navigation.js?v=12",
+        "./js/pages.js": "./js/pages.js?v=12",
+        "./js/preferences.js": "./js/preferences.js?v=12",
+        "./js/settings.js": "./js/settings.js?v=12",
+        "./js/settings-form.js": "./js/settings-form.js?v=12",
+        "./js/sound.js": "./js/sound.js?v=12",
+        "./js/rival.js": "./js/rival.js?v=12",
+        "./js/route-screen.js": "./js/route-screen.js?v=12",
+        "./js/geo.js": "./js/geo.js?v=12",
+        "./js/share.js": "./js/share.js?v=12",
+        "./js/progress.js": "./js/progress.js?v=12",
+        "./js/score.js": "./js/score.js?v=12",
+        "./js/route.js": "./js/route.js?v=12"
       }
     }
   </script>
@@ -60,7 +63,7 @@
       }
     }, true);
   </script>
-  <script type="module" src="js/game.js?v=11"></script>
+  <script type="module" src="js/game.js?v=12"></script>
 </head>
 <body data-screen="page-home">
   <header class="topbar">
@@ -71,6 +74,9 @@
       <a href="#/duel" data-page="duel"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4l11 11M20 4L9 15M4 4v4M4 4h4M20 4v4M20 4h-4M13 17l4-4M11 17l-4-4M16 16l4 4M8 16l-4 4"/></svg>Duel</a>
       <a href="#/map" data-page="map"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6l6-2 6 2 6-2v14l-6 2-6-2-6 2zM9 4v14M15 6v14"/></svg>Ma carte</a>
     </nav>
+    <button id="preferences-open" class="subtle" type="button" aria-label="Préférences : sons et animations">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h9M19 7h1M4 17h1M11 17h9"/><circle cx="16" cy="7" r="3"/><circle cx="8" cy="17" r="3"/></svg>
+    </button>
     <div id="scoreboard" class="scoreboard" hidden>
       <ol id="dots" class="dots" aria-label="Scores de la partie"></ol>
       <p class="points"><span id="points">0</span><span id="unit"> pts</span></p>
@@ -342,6 +348,16 @@
       <div class="actions">
         <button id="dialog-accept" type="button"></button>
         <button id="dialog-refuse" class="primary" type="button" autofocus></button>
+      </div>
+    </div>
+  </dialog>
+
+  <dialog id="preferences" class="dialog" aria-labelledby="preferences-title">
+    <div class="dialog-content">
+      <h2 id="preferences-title">Préférences</h2>
+      <form id="settings-app" class="settings" aria-label="Sons et animations"></form>
+      <div class="actions">
+        <button id="preferences-close" class="primary" type="button">Fermer</button>
       </div>
     </div>
   </dialog>

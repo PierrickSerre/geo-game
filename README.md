@@ -60,6 +60,9 @@ perl -pi -e 's/\?v=(\d+)/"?v=".($1+1)/ge' index.html
 | `js/navigation.js` | Addresses of the pages and games, back button |
 | `js/pages.js` | Home, page of each mode and player's map |
 | `js/settings.js` | Settings of the modes and duels, kept in the browser |
+| `js/settings-form.js` | Rows of settings, on the pages and in the preferences |
+| `js/preferences.js` | Preferences window: sound, vibrations, animations |
+| `js/sound.js` | Sounds, made by the browser without any file |
 | `js/clock.js` | Time limit |
 | `js/dialog.js` | Confirmation window |
 | `js/art.js` | Overlaid outlines: round summaries and illustrations |

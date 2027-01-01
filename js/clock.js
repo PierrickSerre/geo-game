@@ -1,4 +1,5 @@
 // Countdown shown in an element, for games with a time limit.
+import { playSound } from './sound.js';
 
 const URGENT = 1 / 3; // the last third of the time stands out...
 const MAX_URGENT = 5; // ...up to 5 seconds
@@ -20,10 +21,14 @@ export function createClock(element) {
       stop();
       if (!seconds) return;
       const end = performance.now() + seconds * 1000;
+      let shown = null;
       const render = () => {
         const left = Math.max(0, Math.ceil((end - performance.now()) / 1000));
+        const urgent = left <= Math.min(MAX_URGENT, seconds * URGENT);
         element.textContent = left;
-        element.classList.toggle('urgent', left <= Math.min(MAX_URGENT, seconds * URGENT));
+        element.classList.toggle('urgent', urgent);
+        if (urgent && left > 0 && left !== shown) playSound('tick');
+        shown = left;
         if (left > 0) return;
         stop();
         onEnd();
