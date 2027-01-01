@@ -231,6 +231,8 @@ export function drawRouteMap(svg, departments) {
     rise(number, STEP_LIFT);
   }
 
+  const isMarked = (code) => steps.querySelector(`[data-code="${code}"]`) !== null;
+
   function clear() {
     for (const layer of [steps, routeLayer, labels]) layer.replaceChildren();
   }
@@ -263,6 +265,7 @@ export function drawRouteMap(svg, departments) {
       }
     },
     mark,
+    isMarked,
     // Links the steps, from start to end.
     drawRoute(codes) {
       const points = codes.map((code) => centerOf(outlines.get(code)))
@@ -299,6 +302,23 @@ export function drawMiniMap(svg, departments) {
       }
     },
   };
+}
+
+// Summary of a duel round on a small flat map: the departments named by each player, over the ones
+// given by the game (ends of the route or mystery).
+export function drawSummaryMap(svg, departments, { given, mine, rival = [] }) {
+  const outlines = new Map(departments.map((d) => [d.code, place(d.ring, 1)]));
+  const { left, top, width, height } = bounds([...outlines.values()].flat());
+  // Square, like the drawings.
+  const side = Math.max(width, height) + 40;
+  svg.setAttribute('viewBox', [left + (width - side) / 2, top + (height - side) / 2, side, side]
+    .map(Math.round).join(' '));
+  const pathOf = (codes) => codes.map((code) => toPath(outlines.get(code))).join('');
+  svg.replaceChildren();
+  addShape(svg, 'path', { class: 'country', d: pathOf([...outlines.keys()]) });
+  for (const [name, codes] of Object.entries({ rival, trace: mine, model: given })) {
+    addShape(svg, 'path', { class: name, d: pathOf(codes) });
+  }
 }
 
 function bounds(points) {

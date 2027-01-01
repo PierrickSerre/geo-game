@@ -62,6 +62,8 @@ export function createMystery(departments) {
       left: () => tries - game.guesses.length,
       isFound: () => game.guesses.at(-1)?.code === target,
       isLost: () => !game.isFound() && game.left() === 0,
+      // Score in a duel, the lowest winning: a lost mystery is worse than any found one.
+      score: () => (game.isFound() ? game.guesses.length : tries + 1),
 
       // Returns the new guess, or null if it was already made.
       guess(code) {

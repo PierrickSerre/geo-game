@@ -14,7 +14,8 @@ test('the first settings are the ones used for records', () => {
   const settings = createSettings(fakeStorage());
   for (const mode of Object.keys(SETTINGS)) assert.ok(isRanked(mode, settings.get(mode)));
   assert.deepEqual(settings.get('draw'), { preview: 0, rounds: 5, seconds: 0 });
-  assert.deepEqual(settings.get('route'), { borders: 1, spare: 4, seconds: 0 });
+  assert.deepEqual(settings.get('route'), { steps: 2, borders: 1, spare: 4, seconds: 0 });
+  assert.equal(settings.get('duel-route').steps, 4);
 });
 
 test('choices are kept, separately for each mode', () => {

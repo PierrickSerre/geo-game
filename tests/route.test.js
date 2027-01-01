@@ -2,7 +2,9 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
 import { mainRing } from '../js/geo.js';
-import { shortestPath, search, createRun, routesText, findNeighbors } from '../js/route.js';
+import {
+  shortestPath, search, createRun, routesText, findNeighbors, pickRoutes,
+} from '../js/route.js';
 
 const geojson = JSON.parse(readFileSync(new URL('../data/departments.geojson', import.meta.url)));
 const departments = geojson.features
@@ -68,6 +70,17 @@ test('uncounted tries and wrong tries', () => {
   assert.equal(run.missing().length, run.minimum);
 });
 
+test('the distance is a setting: length of the first routes, up to the same limit', () => {
+  for (const steps of [4, 6]) {
+    const run = createRun(departments, { steps, random: seeded(5) });
+    for (let n = 0; n < 12; n++) {
+      assert.equal(run.minimum, Math.min(steps + Math.floor(n / 2), 8));
+      for (const code of run.missing()) run.guess(code);
+      run.next();
+    }
+  }
+});
+
 test('the spare tries are a setting, and a run can end before they run out', () => {
   for (const spare of [2, 8]) {
     const run = createRun(departments, { spare, random: seeded(4) });
@@ -85,6 +98,34 @@ test('the hint costs two tries and prevents a perfect route', () => {
   assert.ok(run.linked);
   assert.equal(run.tries, tries - 2 * run.minimum);
   assert.ok(!run.isPerfect() && !run.canHint());
+});
+
+test('routes of a duel: the lengths asked for, never the same end twice', () => {
+  for (let seed = 1; seed <= 20; seed++) {
+    const routes = pickRoutes(departments, [6, 7, 8], seeded(seed));
+    assert.deepEqual(routes.map(([a, b]) => shortestPath(neighbors, a, b).length - 2), [6, 7, 8]);
+    assert.equal(new Set(routes.flat()).size, 6);
+  }
+});
+
+test('score of a route in a duel: tries beyond the minimum', () => {
+  const start = () => createRun(departments, { spare: 2, route: ['29', '35'] });
+  const perfect = start();
+  assert.deepEqual([perfect.start, perfect.end, perfect.minimum, perfect.tries], ['29', '35', 1, 3]);
+  perfect.guess('56');
+  assert.equal(perfect.excess(), 0);
+  const wrong = start();
+  wrong.guess('13');
+  wrong.guess('22');
+  assert.equal(wrong.excess(), 1);
+  const helped = start();
+  helped.hint();
+  assert.ok(helped.linked);
+  assert.equal(helped.excess(), 1);
+  const lost = start();
+  for (const code of ['13', '06', '67']) lost.guess(code);
+  assert.ok(lost.lost);
+  assert.equal(lost.excess(), 3); // worse than any completed route
 });
 
 test('the search accepts accents, hyphens, numbers and partial names', () => {

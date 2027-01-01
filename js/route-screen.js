@@ -2,6 +2,7 @@
 import { createClock } from './clock.js';
 import { createDepartmentField, focusFirst } from './department-field.js';
 import { drawRouteMap } from './map.js';
+import { showRival } from './rival.js';
 import { createRun, routesText } from './route.js';
 import { isRanked } from './settings.js';
 import { share } from './share.js';
@@ -16,9 +17,13 @@ export function createRouteScreen(app) {
   const names = new Map(departments.map(({ code, name }) => [code, name]));
   const clock = createClock($('route-clock'));
   let franceMap = null; // drawn on the first run
-  let settings = null;  // { borders, spare, seconds }
+  let settings = null;  // { steps, borders, spare, seconds }
   let run = null;
   let record = 0;   // before this run
+  // Round of a duel, or null: { pick, settings, title, next, started, rival, onEnd, onNext }. rival:
+  // { nickname, codes }, or null until they have played. onEnd({ score, codes }) returns the verdict
+  // against them, as { text, lost }, or null.
+  let duel = null;
 
   const field = createDepartmentField($('route-form'), departments, {
     isNamed: (code) => code === run.start || code === run.end || run.named.some((n) => n.code === code),
@@ -30,8 +35,18 @@ export function createRouteScreen(app) {
   const toList = (codes) => codes.map((code) => names.get(code)).join(', ');
 
   function startRun(newSettings) {
+    duel = null;
+    start(newSettings);
+  }
+
+  function startDuelRound(round) {
+    duel = round;
+    start(round.settings);
+  }
+
+  function start(newSettings) {
     settings = newSettings;
-    run = createRun(departments, { spare: settings.spare });
+    run = createRun(departments, { spare: settings.spare, steps: settings.steps, route: duel?.pick });
     record = app.getRecord();
     app.showScreen($('route'));
     franceMap ??= drawRouteMap($('route-map'), departments);
@@ -40,7 +55,10 @@ export function createRouteScreen(app) {
 
   function showRoute() {
     const { start, end, minimum, completed } = run;
-    $('route-number').textContent = `Trajet ${completed + 1}`;
+    $('route-number').textContent = duel ? duel.title : `Trajet ${completed + 1}`;
+    $('route-next').textContent = duel ? duel.next : 'Trajet suivant';
+    $('route-hint').textContent = duel ? 'Coup de pouce (1 en trop)' : 'Coup de pouce (2 essais)';
+    showRival(franceMap, $('route-rival'), names, null);
     $('route-title').replaceChildren(...[start, ' → ', end].map((element) => {
       if (!names.has(element)) return element;
       const name = document.createElement('span'); // avoids splitting a compound name
@@ -64,8 +82,12 @@ export function createRouteScreen(app) {
   // Tries left, departments named and buttons of the moment.
   function renderStatus() {
     const { tries, named, linked, lost } = run;
-    $('points').textContent = tries;
-    $('unit').textContent = tries > 1 ? ' essais' : ' essai';
+    const over = linked || lost;
+    // At the end of a duel round, the totals of both players may be there.
+    if (!duel || !over) {
+      $('points').textContent = tries;
+      $('unit').textContent = tries > 1 ? ' essais' : ' essai';
+    }
     $('route-named').replaceChildren(...named.map(({ code, state }) => {
       const element = document.createElement('li');
       element.textContent = names.get(code);
@@ -73,11 +95,11 @@ export function createRouteScreen(app) {
       element.title = STATE_LABELS[state];
       return element;
     }).reverse());
-    $('route-form').hidden = linked || lost;
-    $('route-hint').hidden = linked || lost;
+    $('route-form').hidden = over;
+    $('route-hint').hidden = over;
     $('route-hint').disabled = !run.canHint();
-    $('route-next').hidden = !linked;
-    $('route-end').hidden = !lost;
+    $('route-next').hidden = duel ? !over : !linked;
+    $('route-end').hidden = Boolean(duel) || !lost;
   }
 
   // --- Flow ---
@@ -106,8 +128,12 @@ export function createRouteScreen(app) {
     if (run.linked) arrive();
     else if (run.lost) lose();
     renderStatus();
-    if (run.linked) $('route-next').focus({ preventScroll: true });
-    if (run.lost) $('route-title').focus({ preventScroll: true });
+    if (run.linked || run.lost) focusEnd();
+  }
+
+  function focusEnd() {
+    const next = $('route-next');
+    (next.hidden ? $('route-title') : next).focus({ preventScroll: true });
   }
 
   function timeUp() {
@@ -115,17 +141,33 @@ export function createRouteScreen(app) {
     field.clear();
     lose('Temps écoulé !');
     renderStatus();
-    $('route-title').focus({ preventScroll: true });
+    focusEnd();
   }
 
   function arrive() {
     const { named, minimum, completed } = run;
     clock.stop();
-    if (isRanked('route', settings)) app.saveRecord(completed);
     franceMap.drawRoute(run.bestRoute());
+    if (duel) {
+      endDuelRound();
+      return;
+    }
+    if (isRanked('route', settings)) app.saveRecord(completed);
     if (run.isPerfect()) announce('Trajet parfait ! Un essai gagné.', 'good');
     else if (named.length === minimum) announce('Arrivée, avec un coup de pouce !', 'good');
     else announce(`Arrivée ! ${plural(named.length, 'département')} nommés, ${minimum} suffisaient.`, 'good');
+  }
+
+  // Score of the route, and what the opponent did on it.
+  function endDuelRound(reason = '', missing = []) {
+    const score = run.excess();
+    const verdict = duel.onEnd({ score, codes: run.named.map(({ code }) => code) });
+    let text = score === 0 ? 'Trajet parfait, rien en trop !' : `Arrivée ! ${score} en trop.`;
+    if (run.lost) text = `Ce trajet compte pour ${score} en trop.`;
+    if (verdict) text = `${verdict.text}.`;
+    const answer = missing.length > 0 ? `Il manquait : ${toList(missing)}.` : '';
+    announce([reason, text, answer].filter(Boolean).join(' '), run.lost || verdict?.lost ? 'far' : 'good');
+    showRival(franceMap, $('route-rival'), names, duel.rival);
   }
 
   function lose(reason = 'Plus un seul essai !') {
@@ -134,8 +176,13 @@ export function createRouteScreen(app) {
     clock.stop();
     $('route-map').classList.remove('no-borders'); // the answer, with its borders
     const missing = run.missing();
-    missing.forEach((code) => franceMap.mark(code, 'missed'));
+    // In a duel, the usual color is the opponent's.
+    missing.forEach((code) => franceMap.mark(code, duel ? 'hint' : 'missed'));
     franceMap.drawRoute(run.bestRoute());
+    if (duel) {
+      endDuelRound(reason, missing);
+      return;
+    }
     $('route-title').textContent = completed > 0
       ? `${plural(completed, 'trajet')} d'affilée` : reason;
     announce(`${completed > 0 ? `${reason} ` : ''}Il manquait : ${toList(missing)}.`);
@@ -149,6 +196,10 @@ export function createRouteScreen(app) {
 
   $('route-hint').addEventListener('click', hint);
   $('route-next').addEventListener('click', () => {
+    if (duel) {
+      duel.onNext();
+      return;
+    }
     run.next();
     showRoute();
   });
@@ -168,7 +219,11 @@ export function createRouteScreen(app) {
 
   return {
     startRun,
+    startDuelRound,
     stop: clock.stop,
-    inProgress: () => !run.lost && (run.completed > 0 || run.named.length > 0),
+    inProgress() {
+      if (duel) return duel.started || run.named.length > 0;
+      return !run.lost && (run.completed > 0 || run.named.length > 0);
+    },
   };
 }

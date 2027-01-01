@@ -3,6 +3,7 @@ import { timeLeft } from './daily.js';
 import { createDepartmentField, focusFirst } from './department-field.js';
 import { drawRouteMap } from './map.js';
 import { createMystery, DIRECTIONS, mysteriesText, mysteryText } from './mystery.js';
+import { showRival } from './rival.js';
 import { isRanked } from './settings.js';
 import { share } from './share.js';
 
@@ -20,6 +21,7 @@ export function createMysteryScreen(app) {
   let settings = null;  // { borders, arrows, tries }
   let completed = 0;    // mysteries found in a row, in free play
   let record = 0;       // before this run
+  let duel = null;      // round of a duel, or null: see route-screen.js
 
   const isOver = () => game.isFound() || game.isLost();
 
@@ -31,12 +33,21 @@ export function createMysteryScreen(app) {
 
   // Starts the daily mystery, resumes it, or shows its result if it is finished.
   function startDaily(dailyNumber, dailySettings) {
+    duel = null;
     number = dailyNumber;
     settings = dailySettings;
     show(app.pick(number), progress.getMystery(number).guesses);
   }
 
+  function startDuelRound(round) {
+    duel = round;
+    number = null;
+    settings = round.settings;
+    show(round.pick);
+  }
+
   function startRun(newSettings) {
+    duel = null;
     number = null;
     settings = newSettings;
     completed = 0;
@@ -56,7 +67,10 @@ export function createMysteryScreen(app) {
     franceMap ??= drawRouteMap($('mystery-map'), departments);
     franceMap.clear();
     $('mystery-map').classList.toggle('no-borders', !settings.borders);
-    $('mystery-number').textContent = number === null ? `Mystère ${completed + 1}` : `Mystère du jour n° ${number}`;
+    $('mystery-number').textContent = duel?.title
+      ?? (number === null ? `Mystère ${completed + 1}` : `Mystère du jour n° ${number}`);
+    $('mystery-next').textContent = duel ? duel.next : 'Mystère suivant';
+    showRival(franceMap, $('mystery-rival'), names, null);
     $('mystery-title').textContent = 'Quel département ?';
     announce(settings.arrows
       ? 'Proposez un nom : vous aurez la distance et la direction.'
@@ -97,8 +111,11 @@ export function createMysteryScreen(app) {
   // Tries left, guesses made and buttons of the moment.
   function renderStatus() {
     const left = game.left();
-    $('points').textContent = left;
-    $('unit').textContent = left > 1 ? ' essais' : ' essai';
+    // At the end of a duel round, the totals of both players may be there.
+    if (!duel || !isOver()) {
+      $('points').textContent = left;
+      $('unit').textContent = left > 1 ? ' essais' : ' essai';
+    }
     $('mystery-guesses').replaceChildren(...game.guesses.map((guess) => {
       const element = document.createElement('li');
       const name = document.createElement('b');
@@ -113,9 +130,8 @@ export function createMysteryScreen(app) {
       return element;
     }).reverse());
     $('mystery-form').hidden = isOver();
-    $('mystery-next').hidden = number !== null || !game.isFound();
-    $('mystery-end').hidden = number === null && !game.isLost();
-    if (!isOver()) $('mystery-end').hidden = true;
+    $('mystery-next').hidden = duel ? !isOver() : number !== null || !game.isFound();
+    $('mystery-end').hidden = Boolean(duel) || !isOver() || !$('mystery-next').hidden;
   }
 
   function submit(code) {
@@ -126,7 +142,7 @@ export function createMysteryScreen(app) {
       return;
     }
     if (number !== null) progress.saveMystery(number, code, { found: game.isFound(), lost: game.isLost() });
-    else if (game.isFound()) {
+    else if (!duel && game.isFound()) {
       completed += 1;
       if (isRanked('mystery', settings)) progress.saveMysteries(completed);
     }
@@ -141,12 +157,17 @@ export function createMysteryScreen(app) {
     const { target } = game;
     const found = game.isFound();
     $('mystery-map').classList.remove('no-borders');
-    if (!found) franceMap.mark(target, 'missed');
+    // In a duel, the usual color is the opponent's.
+    if (!found) franceMap.mark(target, duel ? 'hint' : 'missed');
     franceMap.label(target);
     const count = plural(game.guesses.length, 'essai');
     $('mystery-title').textContent = found ? names.get(target) : `C'était : ${names.get(target)}`;
     if (found) announce(game.guesses.length === 1 ? 'Du premier coup !' : `Trouvé en ${count} !`, 'found');
     else announce('Plus un seul essai !');
+    if (duel) {
+      endDuelRound();
+      return;
+    }
 
     $('mystery-share').textContent = 'Partager';
     $('mystery-share').hidden = number === null && completed === 0;
@@ -155,6 +176,15 @@ export function createMysteryScreen(app) {
     $('mystery-home').textContent = number === null ? 'Réglages' : 'Mode mystère';
     if (number === null) renderRecord();
     else renderStreak();
+  }
+
+  // Score of the mystery, and what the opponent did on it.
+  function endDuelRound() {
+    const score = game.score();
+    const verdict = duel.onEnd({ score, codes: game.guesses.map(({ code }) => code) });
+    if (verdict) announce(`${verdict.text}.`, verdict.lost ? 'far' : 'found');
+    else if (game.isLost()) announce(`Plus un seul essai ! Ce mystère compte pour ${score} essais.`, 'far');
+    showRival(franceMap, $('mystery-rival'), names, duel.rival);
   }
 
   function renderRecord() {
@@ -174,7 +204,7 @@ export function createMysteryScreen(app) {
     $('mystery-record').textContent = `${days}Prochain mystère dans ${timeLeft()}`;
   }
 
-  $('mystery-next').addEventListener('click', showRandom);
+  $('mystery-next').addEventListener('click', () => (duel ? duel.onNext() : showRandom()));
   $('mystery-replay').addEventListener('click', () => startRun(settings));
   $('mystery-share').addEventListener('click', async () => {
     const text = number === null ? mysteriesText(completed, app.url()) : mysteryText(number, game, app.url());
@@ -184,8 +214,12 @@ export function createMysteryScreen(app) {
   return {
     startDaily,
     startRun,
-    // The daily mystery resumes where it was left: only free play can be lost.
-    inProgress: () => number === null && !game.isLost() && (completed > 0 || game.guesses.length > 0),
+    startDuelRound,
+    // The daily mystery resumes where it was left: it cannot be lost.
+    inProgress() {
+      if (duel) return duel.started || game.guesses.length > 0;
+      return number === null && !game.isLost() && (completed > 0 || game.guesses.length > 0);
+    },
     // Time left before the next daily mystery.
     refresh: () => { if (number !== null && isOver()) renderStreak(); },
   };

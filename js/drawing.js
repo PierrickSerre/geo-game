@@ -163,10 +163,11 @@ export function createDrawingArea(canvas, onChange = () => {}) {
       if (pointer !== null) endStroke();
       return state === 'done';
     },
-    // Shows an outline alone and blocks drawing, until reset().
-    show(outline) {
+    // Shows an outline, with the opponent's drawing if any, and blocks drawing until reset().
+    show(outline, rivalTrace = null) {
       points = [];
       model = outline;
+      rival = rivalTrace;
       modelProgress = 1;
       render();
     },
