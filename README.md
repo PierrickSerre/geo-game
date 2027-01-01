@@ -51,6 +51,7 @@ perl -pi -e 's/\?v=(\d+)/"?v=".($1+1)/ge' index.html
 | `js/dessin.js` | Zone de dessin |
 | `js/geo.js` | Chargement et projection des contours |
 | `js/carte.js` | Carte de France en relief |
+| `js/progression.js` | Records et meilleurs scores |
 | `js/animation.js` | Animations |
 | `js/score.js` | Calcul du score |
 | `data/departements.geojson` | Contours des départements |
@@ -64,6 +65,11 @@ haut de `js/score.js`.
 
 Pour les départements en plusieurs morceaux, seul le plus grand est gardé : les
 îles et les enclaves sont ignorées.
+
+## Progression
+
+Le record de chaque mode et le meilleur score de chaque département sont gardés
+dans le navigateur (`localStorage`). Rien n'est envoyé en ligne.
 
 ## Données
 

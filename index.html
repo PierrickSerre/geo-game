@@ -12,15 +12,16 @@
   <!-- À chaque mise en ligne, augmenter partout le numéro ?v= ci-dessous : les
        navigateurs rechargent alors tous les fichiers ensemble, au lieu de
        mélanger d'anciennes versions en cache avec les nouvelles. -->
-  <link rel="stylesheet" href="style.css?v=2">
+  <link rel="stylesheet" href="style.css?v=3">
   <script type="importmap">
     {
       "imports": {
-        "./js/animation.js": "./js/animation.js?v=2",
-        "./js/carte.js": "./js/carte.js?v=2",
-        "./js/dessin.js": "./js/dessin.js?v=2",
-        "./js/geo.js": "./js/geo.js?v=2",
-        "./js/score.js": "./js/score.js?v=2"
+        "./js/animation.js": "./js/animation.js?v=3",
+        "./js/carte.js": "./js/carte.js?v=3",
+        "./js/dessin.js": "./js/dessin.js?v=3",
+        "./js/geo.js": "./js/geo.js?v=3",
+        "./js/progression.js": "./js/progression.js?v=3",
+        "./js/score.js": "./js/score.js?v=3"
       }
     }
   </script>
@@ -33,7 +34,7 @@
       }
     }, true);
   </script>
-  <script type="module" src="js/jeu.js?v=2"></script>
+  <script type="module" src="js/jeu.js?v=3"></script>
 </head>
 <body data-ecran="accueil">
   <header class="barre">
@@ -55,15 +56,33 @@
         <button id="jouer" class="mode principal" type="button" disabled>
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20l1-5L16 4l4 4L9 19z M13 7l4 4"/></svg>
           <span><strong>Classique</strong> 5 départements, sans aide</span>
+          <span id="record-classique" class="record-mode" hidden>Record <b></b></span>
         </button>
         <button id="jouer-facile" class="mode" type="button" disabled>
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>
-          <span><strong>Facile</strong> Silhouette visible 3 secondes</span>
+          <span><strong>Facile</strong> Aperçu de 3 secondes</span>
+          <span id="record-facile" class="record-mode" hidden>Record <b></b></span>
         </button>
-        <p class="regle">
+        <p id="regle" class="regle">
           Un seul trait par département. Seule la forme est notée, ni la taille
           ni la position : gardez juste le nord en haut.
         </p>
+        <div id="progres" class="progres" hidden>
+          <div class="progres-tete">
+            <h3>Votre carte</h3>
+            <div class="bascule" role="group" aria-label="Scores affichés sur la carte">
+              <button id="carte-classique" type="button" aria-pressed="true">Classique</button>
+              <button id="carte-facile" type="button" aria-pressed="false">Facile</button>
+            </div>
+          </div>
+          <div id="avancement" class="avancement" aria-hidden="true">
+            <i data-niveau="haut"></i><i data-niveau="moyen"></i><i data-niveau="bas"></i>
+          </div>
+          <div class="progres-pied">
+            <p><b id="dessines">0</b> / 96 départements dessinés</p>
+            <button id="effacer" class="lien" type="button">Effacer</button>
+          </div>
+        </div>
         <p id="chargement" role="status">Chargement des départements...</p>
         <noscript><p>Ce jeu a besoin de JavaScript pour fonctionner.</p></noscript>
       </div>
@@ -102,6 +121,7 @@
       <p id="mention" class="progression"></p>
       <h2 id="titre-fin" tabindex="-1"></h2>
       <p class="total"><span id="total">0</span><small>/ 500</small></p>
+      <p id="record" class="record"></p>
       <ol id="details" class="details"></ol>
       <div class="actions">
         <button id="accueil-retour" class="secondaire" type="button">Accueil</button>

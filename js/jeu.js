@@ -3,7 +3,8 @@ import { adoucir, animer } from './animation.js';
 import { dessinerCarte } from './carte.js';
 import { creerZoneDessin } from './dessin.js';
 import { cadrer, chargerDepartements } from './geo.js';
-import { comparer, reechantillonner } from './score.js';
+import { creerProgression, MODES } from './progression.js';
+import { comparer, niveau, reechantillonner } from './score.js';
 
 const NB_MANCHES = 5;
 const DUREE_SILHOUETTE = 3; // mode facile, en secondes
@@ -36,9 +37,12 @@ const $ = (id) => document.getElementById(id);
 const ecrans = [$('accueil'), $('manche'), $('fin')];
 
 let departements = [];
-let partie = null; // { facile, tirage, resultats: [{ score, trace, modele }] }
+let carte = null;
+let modeCarte = null; // mode dont la carte montre les scores
+let partie = null; // { facile, tirage, resultats: [{ score, trace, modele, precedent }] }
 let minuterie = null; // compte à rebours du mode facile
 let arreterScore = () => {};
+const progression = creerProgression();
 
 const zone = creerZoneDessin($('dessin'), (etat) => {
   $('etat').textContent = MESSAGES[etat];
@@ -47,7 +51,7 @@ const zone = creerZoneDessin($('dessin'), (etat) => {
 });
 
 const choisirVerdict = (liste, score) => liste.find(([minimum]) => score >= minimum)[1];
-const niveau = (score) => (score >= 75 ? 'haut' : score >= 45 ? 'moyen' : 'bas');
+const modeEnCours = () => (partie.facile ? 'facile' : 'classique');
 const totaliser = () => partie.resultats.reduce((somme, { score }) => somme + score, 0);
 
 function afficherEcran(ecran) {
@@ -147,7 +151,9 @@ function valider() {
   const [traceCadree, modeleCadre] = cadrer([resultat.trace, resultat.modele]);
   const { score } = resultat;
   const verdict = choisirVerdict(VERDICTS, score);
-  partie.resultats.push({ score, trace: traceCadree, modele: modeleCadre });
+  // Enregistré tout de suite : quitter la partie ne perd pas ce score.
+  const precedent = progression.enregistrerManche(modeEnCours(), departementEnCours().code, score);
+  partie.resultats.push({ score, trace: traceCadree, modele: modeleCadre, precedent });
 
   zone.reveler(reechantillonner(trace), traceCadree, modeleCadre);
   $('etat').textContent = `Score : ${score} / 100. ${verdict}`;
@@ -172,11 +178,15 @@ function continuer() {
 
 function terminerPartie() {
   const total = totaliser();
+  const record = progression.enregistrerPartie(modeEnCours(), total);
   arreterScore();
   zone.recommencer();
   $('titre-fin').textContent = choisirVerdict(VERDICTS_PARTIE, total / NB_MANCHES);
   $('total').textContent = total;
   $('mention').textContent = partie.facile ? 'Mode facile' : 'Mode classique';
+  $('record').hidden = record === null && total === 0;
+  $('record').classList.toggle('nouveau', record === null || total > record);
+  $('record').textContent = record === null || total > record ? 'Nouveau record !' : `Record : ${record}`;
   $('details').replaceChildren(...partie.tirage.map(creerVignette));
   afficherEcran($('fin'));
   donnerFocus('titre-fin');
@@ -184,7 +194,7 @@ function terminerPartie() {
 
 // Résumé d'une manche : les deux contours superposés, le nom et le score.
 function creerVignette({ code, nom }, i) {
-  const { score, trace, modele } = partie.resultats[i];
+  const { score, trace, modele, precedent } = partie.resultats[i];
   const element = document.createElement('li');
   const chemin = (contour) =>
     `M${contour.map((p) => p.map((v) => (v * 100).toFixed(1)).join(' ')).join('L')}Z`;
@@ -195,12 +205,38 @@ function creerVignette({ code, nom }, i) {
     </svg>
     <span class="plaque"></span>
     <span class="nom"></span>
+    <span class="gain"></span>
     <strong></strong>`;
   element.querySelector('.plaque').textContent = code;
   element.querySelector('.nom').textContent = nom;
+  if (precedent === null) element.querySelector('.gain').textContent = 'Nouveau';
+  else if (score > precedent) element.querySelector('.gain').textContent = `+${score - precedent}`;
   element.querySelector('strong').textContent = score;
   element.querySelector('strong').dataset.niveau = niveau(score);
   return element;
+}
+
+// Accueil : records, carte coloriée et avancement du mode choisi.
+function afficherProgression(mode) {
+  const donnees = progression.lire();
+  modeCarte = mode ?? donnees.dernierMode;
+  for (const m of MODES) {
+    const { record } = donnees[m];
+    $(`record-${m}`).hidden = record === null;
+    $(`record-${m}`).querySelector('b').textContent = record;
+    $(`carte-${m}`).setAttribute('aria-pressed', m === modeCarte);
+  }
+  const { scores } = donnees[modeCarte];
+  const niveaux = Object.values(scores).map(niveau);
+  const commencee = MODES.some((m) => Object.keys(donnees[m].scores).length > 0);
+  $('progres').hidden = !commencee;
+  $('regle').hidden = commencee; // le joueur connaît déjà les règles
+  $('dessines').textContent = niveaux.length;
+  for (const segment of $('avancement').children) {
+    const nombre = niveaux.filter((n) => n === segment.dataset.niveau).length;
+    segment.style.width = `${(100 * nombre) / departements.length}%`;
+  }
+  carte?.colorier(scores, commencee);
 }
 
 function revenirAccueil() {
@@ -208,6 +244,7 @@ function revenirAccueil() {
   arreterScore();
   $('compte').hidden = true;
   zone.recommencer();
+  afficherProgression();
   afficherEcran($('accueil'));
   donnerFocus('jouer');
 }
@@ -226,13 +263,23 @@ $('quitter').addEventListener('click', () => {
 });
 $('rejouer').addEventListener('click', () => commencerPartie(partie.facile));
 $('accueil-retour').addEventListener('click', revenirAccueil);
+for (const mode of MODES) {
+  $(`carte-${mode}`).addEventListener('click', () => afficherProgression(mode));
+}
+$('effacer').addEventListener('click', () => {
+  if (!window.confirm('Effacer vos records et votre carte, dans les deux modes ?')) return;
+  progression.effacer();
+  afficherProgression();
+  donnerFocus('jouer');
+});
 
 try {
   departements = await chargerDepartements();
   $('jouer').disabled = false;
   $('jouer-facile').disabled = false;
   $('chargement').textContent = '';
-  dessinerCarte($('carte'), departements);
+  carte = dessinerCarte($('carte'), departements);
+  afficherProgression();
 } catch (erreur) {
   console.error(erreur);
   if (departements.length === 0) {

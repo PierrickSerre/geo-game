@@ -2,6 +2,7 @@
 // départements se soulèvent un par un.
 import { projeter } from './geo.js';
 import { animationsReduites } from './animation.js';
+import { niveau } from './score.js';
 
 const LATITUDE = 46.5;    // la même pour tous, sinon les contours ne se rejoignent pas
 const ECHELLE = 100;
@@ -10,7 +11,7 @@ const FALAISE = 42;       // épaisseur du plateau
 const LEVEE = 46;         // hauteur d'un département soulevé
 const PAS = 3;            // écart entre deux tranches de falaise
 const MARGE = 75;
-const NB_TEINTES = 5;     // voir --terre-0 à --terre-4 dans style.css
+const NB_TEINTES = 5;     // voir --terre-0 et --vierge-0 dans style.css
 const ROTATION = 2600;    // un département soulevé toutes les 2,6 s
 
 const placer = (anneau) => projeter(anneau, LATITUDE)
@@ -83,6 +84,7 @@ function empiler(parent, hauteur, balise, attributs) {
   return tranches;
 }
 
+// Renvoie { colorier }, pour afficher les scores du joueur sur la carte.
 export function dessinerCarte(svg, departements) {
   const contours = new Map(departements.map((d) => [d.code, placer(d.anneau)]));
   const teintes = choisirTeintes(departements);
@@ -97,7 +99,8 @@ export function dessinerCarte(svg, departements) {
   svg.replaceChildren();
 
   const defs = ajouter(svg, 'defs');
-  const cotes = silhouette(departements.map((d) => d.anneau));
+  const cotes = silhouette(departements.map((d) => d.anneau))
+    .filter((contour) => contour.length > 10); // écarte les interstices entre départements
   ajouter(defs, 'path', { id: 'cotes', d: cotes.map((c) => enChemin(placer(c))).join('') });
 
   // Hauts-fonds : des halos clairs autour des côtes.
@@ -108,18 +111,17 @@ export function dessinerCarte(svg, departements) {
     .forEach((tranche, i) => tranche.setAttribute('y', FALAISE - i * PAS));
 
   const sol = ajouter(svg, 'g');
-  for (const { code } of departements) {
-    ajouter(sol, 'path', {
-      d: enChemin(contours.get(code)),
-      class: 'departement',
-      style: `fill: var(--terre-${teintes.get(code)})`,
-      'data-code': code,
-    });
-  }
+  const traces = new Map(departements.map(({ code }) => [code, ajouter(sol, 'path', {
+    d: enChemin(contours.get(code)),
+    class: 'departement',
+    style: `--terre: var(--terre-${teintes.get(code)}); --vierge: var(--vierge-${teintes.get(code)})`,
+    'data-code': code,
+  })]));
   ajouter(svg, 'use', { href: '#cotes', class: 'littoral' });
   const avant = ajouter(svg, 'g', { class: 'souleve' });
 
   let actuel = null;
+  let scores = {}; // code -> meilleur score
   function soulever(code) {
     if (code === actuel) return;
     actuel = code;
@@ -128,11 +130,14 @@ export function dessinerCarte(svg, departements) {
     const d = enChemin(contour);
     const tranches = empiler(avant, LEVEE, 'path', { d });
     const dessus = ajouter(avant, 'path', { d, class: 'dessus' });
+    const score = scores[code];
+    if (score !== undefined) dessus.dataset.niveau = niveau(score);
     const nom = ajouter(avant, 'text', {
       x: contour.reduce((s, p) => s + p[0], 0) / contour.length,
       y: Math.min(...contour.map((p) => p[1])) - 16,
     });
     nom.textContent = departements.find((d) => d.code === code).nom;
+    if (score !== undefined) nom.textContent += ` : ${score}`;
     const monter = (element, h) => element.animate(
       [{ transform: 'translateY(0)' }, { transform: `translateY(${-h}px)` }],
       { duration: animationsReduites() ? 0 : 450, easing: 'cubic-bezier(.3, 1.6, .5, 1)', fill: 'forwards' },
@@ -142,18 +147,41 @@ export function dessinerCarte(svg, departements) {
     monter(nom, LEVEE);
   }
 
-  // Un département au hasard à intervalles réguliers, ou celui qu'on survole.
+  // Un département au hasard à intervalles réguliers, ou celui qu'on survole
+  // à la souris ou qu'on touche du doigt.
   let survol = false;
+  let touche = -Infinity; // instant du dernier appui
   sol.addEventListener('pointerover', (e) => {
     if (e.pointerType !== 'mouse') return;
     survol = true;
     soulever(e.target.dataset.code);
   });
   svg.addEventListener('pointerleave', () => { survol = false; });
+  sol.addEventListener('click', (e) => {
+    touche = performance.now();
+    soulever(e.target.dataset.code);
+  });
   const auHasard = () => soulever(departements[Math.floor(Math.random() * departements.length)].code);
   auHasard();
   setInterval(() => {
     const visible = svg.getClientRects().length > 0 && !document.hidden;
-    if (visible && !survol && !animationsReduites()) auHasard();
+    const touchee = performance.now() - touche < 2 * ROTATION;
+    if (visible && !survol && !touchee && !animationsReduites()) auHasard();
   }, ROTATION);
+
+  return {
+    // Colorie les départements déjà dessinés ; les autres attendent, en gris-bleu.
+    // Avant la première partie, la carte garde ses couleurs naturelles.
+    colorier(nouveauxScores, partieCommencee) {
+      scores = nouveauxScores;
+      svg.classList.toggle('progression', partieCommencee);
+      for (const [code, trace] of traces) {
+        if (scores[code] === undefined) delete trace.dataset.niveau;
+        else trace.dataset.niveau = niveau(scores[code]);
+      }
+      const code = actuel;
+      actuel = null;
+      soulever(code); // met à jour la couleur et l'étiquette
+    },
+  };
 }

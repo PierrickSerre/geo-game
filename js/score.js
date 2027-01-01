@@ -23,6 +23,9 @@ export function convertirEnScore(ecart) {
   return Math.round(100 * Math.min(1, Math.max(0, reussite)));
 }
 
+// Niveau associé à un score, qui donne sa couleur dans l'interface.
+export const niveau = (score) => (score >= 75 ? 'haut' : score >= 45 ? 'moyen' : 'bas');
+
 // Points équidistants le long du contour fermé.
 export function reechantillonner(contour, nombre = NB_POINTS) {
   const cumuls = [0]; // distance parcourue à chaque sommet

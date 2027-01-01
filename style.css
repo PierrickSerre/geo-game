@@ -35,6 +35,13 @@
   --terre-3: #74b650;
   --terre-4: #a9d98a;
 
+  /* Départements pas encore dessinés, quand la progression est affichée. */
+  --vierge-0: #5b8597;
+  --vierge-1: #517a8d;
+  --vierge-2: #6791a2;
+  --vierge-3: #487084;
+  --vierge-4: #61898f;
+
   --papier: #fbfdfb;
   --quadrillage: #dfeaf0;
   --trace: #1565d8;
@@ -322,10 +329,21 @@ footer {
 }
 
 .departement {
+  fill: var(--terre);
+  transition: fill 0.5s;
   stroke: rgb(40 84 35 / 55%);
   stroke-width: 1.6;
   stroke-linejoin: round;
 }
+
+.progression .departement {
+  fill: var(--vierge);
+  stroke: rgb(12 42 60 / 55%);
+}
+
+.carte [data-niveau="haut"] { fill: var(--haut); }
+.carte [data-niveau="moyen"] { fill: var(--moyen); }
+.carte [data-niveau="bas"] { fill: var(--bas); }
 
 .littoral {
   fill: none;
@@ -340,10 +358,18 @@ footer {
 }
 
 .souleve .dessus {
-  fill: var(--soleil);
-  stroke: #fff3cd;
+  stroke: #fff;
   stroke-width: 3;
   stroke-linejoin: round;
+}
+
+.souleve .dessus:not([data-niveau]) {
+  fill: var(--soleil);
+}
+
+/* En mode progression, le jaune veut dire « score moyen ». */
+.progression .souleve .dessus:not([data-niveau]) {
+  fill: #a9cad6;
 }
 
 .souleve text {
@@ -395,6 +421,102 @@ footer {
   font-style: italic;
   font-weight: 800;
 }
+
+/* Record du mode, à droite de son bouton. */
+.record-mode {
+  margin-left: auto;
+  font-size: 0.8rem;
+  text-align: center;
+}
+
+.record-mode b {
+  display: block;
+  font-size: 1.35rem;
+  font-style: italic;
+  font-weight: 800;
+  line-height: 1.1;
+}
+
+.progres {
+  display: grid;
+  gap: 0.6rem;
+  padding: 0.8rem 1rem;
+  border: 1px solid var(--filet);
+  border-radius: 1.1rem;
+  background: var(--panneau);
+}
+
+.progres-tete,
+.progres-pied {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+
+.progres h3 {
+  margin: 0;
+  font-size: 1.1rem;
+  font-style: italic;
+  font-weight: 800;
+}
+
+.progres-pied {
+  font-size: 0.9rem;
+}
+
+.bascule {
+  display: flex;
+  padding: 0.2rem;
+  border-radius: 0.8rem;
+  background: rgb(0 0 0 / 30%);
+}
+
+.bascule button,
+button.lien {
+  min-height: 2.25rem;
+  padding: 0 0.8rem;
+  border-radius: 0.65rem;
+  background: transparent;
+  box-shadow: none;
+  color: var(--texte-doux);
+  font-size: 0.85rem;
+}
+
+.bascule button:hover:not(:disabled),
+button.lien:hover:not(:disabled) {
+  box-shadow: none;
+  color: var(--texte);
+  transform: none;
+}
+
+.bascule button[aria-pressed="true"] {
+  background: #1d5f88;
+  color: var(--texte);
+}
+
+button.lien {
+  margin-right: -0.5rem;
+  padding: 0 0.5rem;
+  font-weight: 500;
+  text-decoration: underline;
+}
+
+.avancement {
+  display: flex;
+  height: 0.75rem;
+  overflow: hidden;
+  border-radius: 1rem;
+  background: rgb(0 0 0 / 35%);
+}
+
+.avancement i {
+  transition: width 0.5s;
+}
+
+.avancement [data-niveau="haut"] { background: var(--haut); }
+.avancement [data-niveau="moyen"] { background: var(--moyen); }
+.avancement [data-niveau="bas"] { background: var(--bas); }
 
 .regle,
 #chargement {
@@ -770,6 +892,19 @@ footer {
   font-weight: 500;
 }
 
+.record {
+  color: var(--texte-doux);
+  font-weight: 500;
+}
+
+.record.nouveau {
+  padding: 0.3rem 0.9rem;
+  border-radius: 2rem;
+  background: var(--haut);
+  color: #0b2b17;
+  font-weight: 700;
+}
+
 .details {
   display: grid;
   gap: 0.5rem;
@@ -782,9 +917,10 @@ footer {
 
 .details li {
   display: grid;
-  grid-template-columns: 3.5rem auto 1fr auto;
+  grid-template-columns: 3.5rem auto minmax(0, 1fr) auto;
+  align-content: center;
   align-items: center;
-  gap: 0.75rem;
+  column-gap: 0.75rem;
   padding: 0.4rem 1rem 0.4rem 0.4rem;
   border: 1px solid var(--filet);
   border-radius: 1rem;
@@ -823,6 +959,21 @@ footer {
   line-height: 1.2;
 }
 
+.details svg,
+.details .plaque,
+.details strong {
+  grid-row: 1 / 3;
+}
+
+/* Sous le nom du département. */
+.details .gain {
+  grid-column: 3;
+  grid-row: 2;
+  color: var(--ecume);
+  font-size: 0.8rem;
+  font-weight: 700;
+}
+
 .details strong {
   color: var(--bas);
   font-size: 1.5rem;
@@ -840,6 +991,7 @@ footer {
   }
 
   .details li {
+    position: relative;
     grid-template-columns: auto 1fr;
     grid-template-rows: auto 1fr auto;
     gap: 0.6rem;
@@ -847,8 +999,21 @@ footer {
   }
 
   .details svg,
+  .details .plaque,
+  .details strong {
+    grid-row: auto;
+  }
+
+  .details svg,
   .details strong {
     grid-column: 1 / -1;
+  }
+
+  /* À droite du score. */
+  .details .gain {
+    position: absolute;
+    right: 0.8rem;
+    bottom: 1.05rem;
   }
 
   .details strong {
