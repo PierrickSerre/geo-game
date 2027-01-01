@@ -190,6 +190,13 @@ export function createProgress(storage = browserStorage()) {
       read().profile = profile;
       write();
     },
+    // mode: 'draw', 'route' or 'mystery', wherever it was played.
+    hasPlayed(mode) {
+      const { classic, easy, routes, mystery } = read();
+      if (mode === 'route') return routes > 0;
+      if (mode === 'mystery') return mystery.record > 0 || mystery.guesses.length > 0 || mystery.lastPlayed !== null;
+      return [classic, easy].some(({ scores }) => Object.keys(scores).length > 0);
+    },
     clear() {
       data = sanitize(null);
       write();

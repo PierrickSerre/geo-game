@@ -34,11 +34,11 @@ $('dialog').addEventListener('click', (e) => {
   if (e.target === $('dialog')) answer(false);
 });
 
-// A window closed by its button, a click outside or the back button of the browser.
-export function setUpWindow(dialog, closeButton) {
-  closeButton.addEventListener('click', () => dialog.close());
+// A window closed by its button if it has one, a click outside or the back button of the browser.
+export function setUpWindow(dialog, closeButton = null) {
+  closeButton?.addEventListener('click', () => dialog.close());
   dialog.addEventListener('click', (e) => {
     if (e.target === dialog) dialog.close();
   });
-  window.addEventListener('hashchange', () => dialog.close());
+  window.addEventListener('popstate', () => dialog.close()); // even between entries with the same address
 }

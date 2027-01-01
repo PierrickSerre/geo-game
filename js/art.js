@@ -15,8 +15,8 @@ export function overlay(comparison, rivalRound, outline) {
   return { trace, model: placedModel, rival };
 }
 
-const toPath = (outline) =>
-  `M${outline.map((p) => p.map((v) => (v * 100).toFixed(1)).join(' ')).join('L')}Z`;
+export const toPath = (outline, closed = true) =>
+  `M${outline.map((p) => p.map((v) => (v * 100).toFixed(1)).join(' ')).join('L')}${closed ? 'Z' : ''}`;
 
 // SVG of the given outlines, in this order: { model, rival, trace }. Missing ones are skipped.
 export function thumbnail(outlines) {
@@ -28,7 +28,7 @@ export function thumbnail(outlines) {
 // Shape of one or several neighboring departments, as they are on the map.
 export function regionShape(departments) {
   const outlines = fitToFrame(departments.map(({ ring }) => project(ring, 46.5)), 0.04);
-  return `<svg class="region" viewBox="0 0 100 100" aria-hidden="true"><path d="${outlines.map(toPath).join('')}"/></svg>`;
+  return `<svg class="region" viewBox="0 0 100 100" aria-hidden="true"><path d="${outlines.map((outline) => toPath(outline)).join('')}"/></svg>`;
 }
 
 // Imitates a drawing from memory: the real outline, smoothed and a little off. "phase" changes the

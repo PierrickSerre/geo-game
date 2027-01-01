@@ -40,3 +40,13 @@ test('unknown or damaged content goes back to the base settings', () => {
   settings.set('draw', 'rounds', -1);
   assert.equal(settings.get('draw').rounds, 5);
 });
+
+test('remembers the demos already shown', () => {
+  const storage = fakeStorage();
+  createSettings(storage).markSeen('route');
+  const settings = createSettings(storage);
+  settings.set('draw', 'seconds', 15);
+  assert.deepEqual(['draw', 'route', 'mystery'].map(settings.isSeen), [false, true, false]);
+  const damaged = createSettings(fakeStorage('{"seen":"route"}'));
+  assert.equal(damaged.isSeen('route'), false);
+});
