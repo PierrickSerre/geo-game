@@ -88,14 +88,10 @@ function empiler(parent, hauteur, balise, attributs) {
 export function dessinerCarte(svg, departements) {
   const contours = new Map(departements.map((d) => [d.code, placer(d.anneau)]));
   const teintes = choisirTeintes(departements);
-  const points = [...contours.values()].flat();
-  const xs = points.map((p) => p[0]);
-  const ys = points.map((p) => p[1]);
-  const gauche = Math.min(...xs) - MARGE;
-  const haut = Math.min(...ys) - MARGE;
-  const largeur = Math.max(...xs) + MARGE - gauche;
-  const hauteur = Math.max(...ys) + MARGE + FALAISE - haut;
-  svg.setAttribute('viewBox', [gauche, haut, largeur, hauteur].map(Math.round).join(' '));
+  const { gauche, haut, largeur, hauteur } = limites([...contours.values()].flat());
+  svg.setAttribute('viewBox', [
+    gauche - MARGE, haut - MARGE, largeur + 2 * MARGE, hauteur + 2 * MARGE + FALAISE,
+  ].map(Math.round).join(' '));
   svg.replaceChildren();
 
   const defs = ajouter(svg, 'defs');
@@ -184,4 +180,39 @@ export function dessinerCarte(svg, departements) {
       soulever(code); // met à jour la couleur et l'étiquette
     },
   };
+}
+
+// Petite carte à plat, pour situer un département. Renvoie { situer }.
+export function dessinerMiniCarte(svg, departements) {
+  const contours = new Map(departements.map((d) => [d.code, placer(d.anneau)]));
+  const { gauche, haut, largeur, hauteur } = limites([...contours.values()].flat());
+  const marge = 20;
+  svg.setAttribute('viewBox', [gauche - marge, haut - marge, largeur + 2 * marge, hauteur + 2 * marge]
+    .map(Math.round).join(' '));
+  svg.replaceChildren();
+  ajouter(svg, 'path', { class: 'pays', d: [...contours.values()].map(enChemin).join('') });
+  const repere = ajouter(svg, 'g');
+
+  return {
+    situer(code) {
+      const contour = contours.get(code);
+      const zone = limites(contour);
+      const centre = { cx: zone.gauche + zone.largeur / 2, cy: zone.haut + zone.hauteur / 2 };
+      repere.replaceChildren(); // des éléments neufs relancent l'animation
+      ajouter(repere, 'path', { class: 'situe', d: enChemin(contour) });
+      ajouter(repere, 'circle', { class: 'onde', r: 130, ...centre });
+      // Paris et la petite couronne seraient invisibles sans cercle fixe.
+      if (Math.max(zone.largeur, zone.hauteur) < 45) {
+        ajouter(repere, 'circle', { class: 'loupe', r: 42, ...centre });
+      }
+    },
+  };
+}
+
+function limites(points) {
+  const xs = points.map((p) => p[0]);
+  const ys = points.map((p) => p[1]);
+  const gauche = Math.min(...xs);
+  const haut = Math.min(...ys);
+  return { gauche, haut, largeur: Math.max(...xs) - gauche, hauteur: Math.max(...ys) - haut };
 }

@@ -1,6 +1,6 @@
 // Point d'entrée : déroulé d'une partie (accueil, manches, résultat final).
 import { adoucir, animer } from './animation.js';
-import { dessinerCarte } from './carte.js';
+import { dessinerCarte, dessinerMiniCarte } from './carte.js';
 import { numeroDuDefi, tempsRestant, texteAPartager, tirerDefi } from './defi.js';
 import { creerZoneDessin } from './dessin.js';
 import { cadrer, chargerDepartements } from './geo.js';
@@ -39,6 +39,7 @@ const ecrans = [$('accueil'), $('manche'), $('fin')];
 
 let departements = [];
 let carte = null;
+let miniCarte = null; // situe le département après la validation
 let modeCarte = null; // mode dont la carte montre les scores
 let partie = null; // { mode, numero, tirage, resultats: [{ score, trace, modele, precedent }] }
 let minuterie = null; // compte à rebours du mode facile
@@ -166,6 +167,7 @@ function afficherResultat(visible) {
   $('suivant').hidden = !visible;
   $('resultat').hidden = !visible;
   $('legende').hidden = !visible;
+  $('mini-carte').toggleAttribute('hidden', !visible); // « hidden » n'existe pas en propriété sur un SVG
   // Le score animé est illisible pour un lecteur d'écran : ce texte le remplace.
   $('etat').classList.toggle('lecteur-ecran', visible);
 }
@@ -182,6 +184,7 @@ function valider() {
     const arrondi = dessin.map((point) => point.map((v) => Math.round(v * 1000) / 1000));
     progression.enregistrerDefi(partie.numero, { score, trace: arrondi });
   }
+  miniCarte.situer(departementEnCours().code);
   // Pas de gain affiché pour le défi : il serait incomplet après une reprise.
   const gain = partie.mode === 'defi' ? undefined : precedent;
   partie.resultats.push({ score, trace, modele, precedent: gain });
@@ -380,6 +383,7 @@ try {
   $('jouer').disabled = false;
   $('jouer-facile').disabled = false;
   $('chargement').textContent = '';
+  miniCarte = dessinerMiniCarte($('mini-carte'), departements);
   carte = dessinerCarte($('carte'), departements);
   afficherProgression();
 } catch (erreur) {

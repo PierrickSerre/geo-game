@@ -670,6 +670,7 @@ button.lien {
 }
 
 #etat {
+  margin-right: -5rem; /* la place de la petite carte, absente pendant le dessin */
   color: var(--texte-doux);
 }
 
@@ -702,10 +703,60 @@ button.lien {
 
 .verdict {
   font-weight: 700;
+  line-height: 1.15;
 }
 
 .piste {
   display: none;
+}
+
+/* Petite carte qui situe le département : dans la place laissée à droite
+   du nom et du score, pour ne jamais décaler ni couvrir le dessin. */
+.infos {
+  position: relative;
+  padding-right: 5rem;
+}
+
+.mini-carte {
+  position: absolute;
+  top: 0;
+  right: 0;
+  width: 4.75rem;
+  height: 4.5rem;
+  overflow: visible;
+}
+
+.mini-carte .pays {
+  fill: var(--terre-3);
+  stroke: var(--terre-3); /* masque les frontières, illisibles à cette taille */
+  stroke-width: 3;
+}
+
+.mini-carte .situe {
+  fill: var(--soleil);
+  stroke: #fff;
+  stroke-width: 1;
+  stroke-linejoin: round;
+  vector-effect: non-scaling-stroke;
+}
+
+.mini-carte circle {
+  fill: none;
+  stroke: var(--soleil);
+  stroke-width: 2;
+  vector-effect: non-scaling-stroke;
+}
+
+.mini-carte .onde {
+  opacity: 0;
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: onde 1.2s ease-out 0.5s 3;
+}
+
+@keyframes onde {
+  from { opacity: 1; transform: scale(0.2); }
+  to { opacity: 0; transform: scale(1.6); }
 }
 
 .planche {
@@ -807,12 +858,35 @@ button.lien {
     grid-area: infos;
     align-content: end;
     gap: 0.9rem;
+    padding-right: 0;
+  }
+
+  #etat {
+    margin-right: 0;
+  }
+
+  .mini-carte {
+    position: static;
+    width: 100%;
+    height: clamp(5rem, 100vh - 38.25rem, 12rem);
+    margin-top: 0.25rem;
+  }
+
+  .mini-carte .pays {
+    stroke: #3f7a35;
+    stroke-width: 1;
+    vector-effect: non-scaling-stroke;
   }
 
   #manche .actions {
     grid-area: actions;
     align-self: start;
     margin-bottom: 25%;
+  }
+
+  /* Le résultat et la petite carte prennent toute la hauteur. */
+  .infos:has(.resultat:not([hidden])) ~ .actions {
+    margin-bottom: 0;
   }
 
   .planche {
@@ -889,6 +963,24 @@ button.lien {
 
   .infos {
     gap: 0.35rem;
+  }
+
+  .mini-carte {
+    position: absolute;
+    top: auto;
+    right: 0;
+    bottom: 1rem;
+    width: 5rem;
+    height: 4.1rem;
+  }
+
+  .mini-carte .pays {
+    stroke: var(--terre-3);
+  }
+
+  .verdict {
+    max-width: 10.5rem;
+    font-size: 1rem;
   }
 
   #manche .progression {
