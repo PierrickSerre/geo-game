@@ -103,3 +103,11 @@ test('un défi abîmé est ignoré', () => {
   const contenu = JSON.stringify({ defi: { numero: 3, resultats: [{ score: 50, trace: 'x' }], serie: 'y' } });
   assert.deepEqual(creerProgression(fauxStockage(contenu)).lireDefi(3), { resultats: [], serie: 0 });
 });
+
+test('le record de trajets ne descend jamais, et se retrouve', () => {
+  const stockage = fauxStockage();
+  creerProgression(stockage).enregistrerTrajets(4);
+  creerProgression(stockage).enregistrerTrajets(2);
+  assert.equal(creerProgression(stockage).lire().trajets, 4);
+  assert.equal(creerProgression(fauxStockage('{"trajets":"x"}')).lire().trajets, 0);
+});

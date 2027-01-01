@@ -6,7 +6,9 @@ import { creerZoneDessin } from './dessin.js';
 import {
   creerMemoireDuels, decoderDuel, encoderDuel, nettoyerPseudo, texteDefi, texteResultat, totalDuel,
 } from './duel.js';
+import { creerEcranTrajet } from './ecran-trajet.js';
 import { cadrer, chargerDepartements } from './geo.js';
+import { envoyer } from './partage.js';
 import { creerProgression, MODES } from './progression.js';
 import { comparer, niveau, reechantillonner } from './score.js';
 
@@ -38,7 +40,7 @@ const VERDICTS_PARTIE = [
 ];
 
 const $ = (id) => document.getElementById(id);
-const ecrans = [$('accueil'), $('duel'), $('manche'), $('fin')];
+const ecrans = [$('accueil'), $('duel'), $('manche'), $('trajet'), $('fin')];
 
 let departements = [];
 let carte = null;
@@ -51,6 +53,7 @@ let partie = null;
 let duelRecu = null; // { lien, tirage, joueurs } en attente du pseudo
 let minuterie = null; // compte à rebours du mode facile
 let arreterScore = () => {};
+let trajet = null; // écran du mode trajet
 const progression = creerProgression();
 const duels = creerMemoireDuels();
 
@@ -68,7 +71,9 @@ const totaliser = () => partie.resultats.reduce((somme, { score }) => somme + sc
 function afficherEcran(ecran) {
   for (const e of ecrans) e.hidden = e !== ecran;
   document.body.dataset.ecran = ecran.id; // la mise en page en dépend
-  $('tableau').hidden = ecran !== $('manche');
+  $('tableau').hidden = ![$('manche'), $('trajet')].includes(ecran);
+  $('pastilles').hidden = ecran !== $('manche');
+  $('unite').hidden = false;
   window.scrollTo(0, 0);
 }
 
@@ -299,6 +304,7 @@ function afficherTableau() {
   }));
   const jouees = partie.adversaire?.manches.slice(0, partie.resultats.length);
   $('points').textContent = jouees ? `${totaliser()} à ${totalDuel({ manches: jouees })}` : totaliser();
+  $('unite').textContent = ' pts';
   $('unite').hidden = Boolean(jouees);
 }
 
@@ -413,29 +419,14 @@ function texteDuPartage() {
   return texteAPartager(titre, partie.resultats.map(({ score }) => score), adresseDuJeu());
 }
 
-// Menu de partage sur téléphone, copie dans le presse-papiers ailleurs.
 async function partager() {
   const partagee = partie; // le joueur peut changer d'écran pendant le partage
-  const texte = texteDuPartage();
-  const tactile = window.matchMedia('(pointer: coarse)').matches;
-  if (tactile && navigator.share) {
-    try {
-      await navigator.share({ text: texte });
-      partagee.envoyee = true;
-      return;
-    } catch (erreur) {
-      if (erreur.name === 'AbortError') return; // partage annulé par le joueur
-    }
-  }
-  // En duel, le lien seul : il doit s'ouvrir une fois collé dans la barre d'adresse.
-  const copie = partie.mode === 'duel' ? adresseDuel(lienDuDuel()) : texte;
-  try {
-    await navigator.clipboard.writeText(copie);
-    $('partager').textContent = partie.mode === 'duel' ? 'Lien copié, envoyez-le !' : 'Copié !';
-  } catch {
-    window.prompt(partagee.mode === 'duel' ? 'Copiez ce lien :' : 'Copiez votre résultat :', copie);
-  }
-  partagee.envoyee = true;
+  const duel = partie.mode === 'duel';
+  // Duel copié : le lien seul, qui doit s'ouvrir une fois collé dans la barre d'adresse.
+  const resultat = await envoyer(texteDuPartage(), duel
+    ? { copie: adresseDuel(lienDuDuel()), question: 'Copiez ce lien :' } : {});
+  if (resultat) partagee.envoyee = true;
+  if (resultat === 'copie') $('partager').textContent = duel ? 'Lien copié, envoyez-le !' : 'Copié !';
 }
 
 // Résumé d'une manche : les deux contours superposés, le nom et le score.
@@ -494,6 +485,8 @@ function afficherProgression(mode) {
     const nombre = niveaux.filter((n) => n === segment.dataset.niveau).length;
     segment.style.width = `${(100 * nombre) / departements.length}%`;
   }
+  $('record-trajet').hidden = donnees.trajets === 0;
+  $('record-trajet').querySelector('b').textContent = donnees.trajets;
   carte?.colorier(scores, commencee);
   afficherDefi();
 }
@@ -532,6 +525,7 @@ function revenirAccueil() {
 $('jouer-defi').addEventListener('click', ouvrirDefi);
 $('jouer').addEventListener('click', () => commencerPartie('classique'));
 $('jouer-facile').addEventListener('click', () => commencerPartie('facile'));
+$('jouer-trajet').addEventListener('click', () => trajet.commencer());
 $('jouer-duel').addEventListener('click', () => demanderPseudo());
 $('formulaire-duel').addEventListener('submit', (e) => {
   e.preventDefault();
@@ -549,7 +543,9 @@ $('valider').addEventListener('click', valider);
 $('suivant').addEventListener('click', continuer);
 $('quitter').addEventListener('click', () => {
   // Le défi se reprend où on l'a laissé : rien à confirmer.
-  const perdue = partie.mode !== 'defi' && partie.resultats.length > 0;
+  const perdue = $('manche').hidden
+    ? trajet.enCours()
+    : partie.mode !== 'defi' && partie.resultats.length > 0;
   if (!perdue || window.confirm('Quitter la partie en cours ?')) revenirAccueil();
 });
 $('rejouer').addEventListener('click', () => {
@@ -557,6 +553,7 @@ $('rejouer').addEventListener('click', () => {
   else commencerPartie(partie.mode);
 });
 $('partager').addEventListener('click', partager);
+$('trajet-accueil').addEventListener('click', revenirAccueil);
 $('accueil-retour').addEventListener('click', () => {
   const lienPerdu = partie.mode === 'duel' && !partie.adversaire && !partie.envoyee;
   if (!lienPerdu || window.confirm("Vous n'avez pas envoyé le lien : ce duel sera perdu. Quitter ?")) revenirAccueil();
@@ -584,6 +581,14 @@ document.addEventListener('visibilitychange', actualiser);
 try {
   departements = await chargerDepartements();
   $('jouer-defi').disabled = false;
+  trajet = creerEcranTrajet({
+    departements,
+    afficherEcran,
+    adresse: adresseDuJeu,
+    lireRecord: () => progression.lire().trajets,
+    retenirRecord: progression.enregistrerTrajets,
+  });
+  $('jouer-trajet').disabled = false;
   $('jouer-duel').disabled = false;
   $('jouer').disabled = false;
   $('jouer-facile').disabled = false;

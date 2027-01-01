@@ -16,6 +16,8 @@ français, le jeu note la précision de votre tracé.
   essai par jour. Il se reprend là où on l'a laissé.
 - En duel, vous dessinez 5 départements puis envoyez un lien à un ami, qui joue les
   mêmes et voit vos dessins après chaque manche. Le meilleur total gagne.
+- En mode trajet, nommez les départements à traverser pour en relier deux. Chaque
+  trajet réussi en lance un plus long, et les essais économisés servent pour la suite.
 - En mode facile, la silhouette s'affiche 3 secondes avant de dessiner.
 
 ## Lancer en local
@@ -57,6 +59,9 @@ perl -pi -e 's/\?v=(\d+)/"?v=".($1+1)/ge' index.html
 | `js/carte.js` | Carte de France en relief |
 | `js/defi.js` | Défi du jour : tirage selon la date, texte à partager |
 | `js/duel.js` | Duel : tout est encodé dans le lien, sans serveur |
+| `js/trajet.js` | Mode trajet : voisins, chemins, essais et recherche par nom |
+| `js/ecran-trajet.js` | Écran du mode trajet |
+| `js/partage.js` | Menu de partage ou copie |
 | `js/progression.js` | Records, meilleurs scores et avancement du défi |
 | `js/animation.js` | Animations |
 | `js/score.js` | Calcul du score |
