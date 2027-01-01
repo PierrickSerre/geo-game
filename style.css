@@ -1191,8 +1191,18 @@ a.card:hover .thumb {
     width: 100%;
   }
 
-  /* The tabs already give the name of the mode. */
-  .tabs + h2 {
+  /* The tabs already give the name of the mode: only the help button stays, on the same line. */
+  .tabs,
+  .tabs + .title {
+    grid-row: 1;
+    grid-column: 1;
+  }
+
+  .tabs + .title {
+    justify-self: end;
+  }
+
+  .title h2 {
     position: absolute;
     clip-path: inset(50%);
   }
@@ -1234,7 +1244,6 @@ a.card:hover .thumb {
 /* On a shorter screen, it would cover the settings. */
 @media (max-width: 40rem) and (min-height: 40rem) {
   #page-draw button.play,
-  #page-route button.play,
   #page-daily button.play {
     position: sticky;
     bottom: calc(4.5rem + env(safe-area-inset-bottom));
@@ -1243,6 +1252,11 @@ a.card:hover .thumb {
 }
 
 @media (max-width: 23rem) {
+  /* Room for the help button. */
+  .tabs a {
+    padding: 0 0.7rem;
+  }
+
   .settings {
     padding: 0.8rem 0.7rem;
   }
@@ -1259,7 +1273,7 @@ a.card:hover .thumb {
   }
 }
 
-/* Daily mystery, above the settings of free play. */
+/* Daily route or mystery: above the settings of free play, and on the page of the day. */
 .daily-line {
   display: flex;
   align-items: center;

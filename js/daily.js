@@ -1,9 +1,13 @@
 // Daily challenge: each date gives everyone the same departments, without a server. Pure functions,
 // no access to the page.
+import { pickRoutes } from './route.js';
 import { level } from './score.js';
 
 const DAY = 24 * 60 * 60 * 1000;
 const FIRST_DAY = Date.UTC(2027, 0, 1); // challenge no. 1
+const ROUTE_SEED = 2000; // other picks than the drawings and the mystery
+// Departments to cross, from Monday to Sunday.
+const ROUTE_STEPS = [3, 3, 4, 4, 5, 5, 6];
 const SQUARES = { high: '🟩', medium: '🟨', low: '🟥' };
 
 // Challenge number, from the player's local date. Date.UTC avoids shifts caused by daylight saving
@@ -26,6 +30,12 @@ export function pickDaily(departments, number, count, seed = 0) {
     [shuffled[i], shuffled[j]] = [shuffled[j], shuffled[i]];
   }
   return shuffled.slice(rank * count, (rank + 1) * count);
+}
+
+// Daily route, as [start, end]: longer and longer during the week. Same warning as above.
+export function pickDailyRoute(departments, number) {
+  const weekday = (((number + 3) % 7) + 7) % 7; // challenge no. 1 was a Friday
+  return pickRoutes(departments, [ROUTE_STEPS[weekday]], createRandom(ROUTE_SEED + number))[0];
 }
 
 // "mulberry32" pseudo-random generator: the same seed always gives the same sequence, in every

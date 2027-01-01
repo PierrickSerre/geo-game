@@ -8,6 +8,7 @@ export const XP = {
   route: (perfect) => (perfect ? 15 : 10),
   mystery: (triesLeft) => 10 + 2 * triesLeft,
   dailyMystery: 20,
+  dailyRoute: 20,
   duel: 30,
   victory: 20,
 };

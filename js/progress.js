@@ -1,5 +1,5 @@
-// Player progress: record and best score per department for each mode, daily challenge and daily
-// mystery progress, route and mystery records, profile. Everything stays in the browser
+// Player progress: record and best score per department for each mode, daily challenge, daily mystery
+// and daily route progress, route and mystery records, profile. Everything stays in the browser
 // (localStorage).
 
 const KEY = 'geografix.progress';
@@ -7,6 +7,7 @@ const OLD_KEY = 'geo-game.progression'; // same content, with French names
 export const MODES = ['classic', 'easy'];
 const DAILY_ROUNDS = 5;
 export const MYSTERY_TRIES = 6; // daily mystery
+const MAX_ROUTE_GUESSES = 20; // more than the tries of any daily route
 
 function browserStorage() {
   try {
@@ -31,6 +32,7 @@ function sanitize(raw) {
   data.daily = sanitizeDaily(raw?.daily);
   data.routes = isScore(raw?.routes, 10000) ? raw.routes : 0; // record: routes in a row
   data.mystery = sanitizeMystery(raw?.mystery);
+  data.dailyRoute = sanitizeDailyRoute(raw?.dailyRoute);
   data.profile = sanitizeProfile(raw?.profile);
   return data;
 }
@@ -62,18 +64,30 @@ function sanitizeDaily(raw) {
   };
 }
 
+// Daily game made of guesses: { number, guesses, lastPlayed, streak }.
+function sanitizeGuesses(raw, maximum, isGuess) {
+  const integer = (value) => (Number.isInteger(value) ? value : null);
+  const guesses = Array.isArray(raw?.guesses) ? raw.guesses : [];
+  return {
+    number: integer(raw?.number),
+    guesses: guesses.length <= maximum && guesses.every(isGuess) ? guesses : [],
+    lastPlayed: integer(raw?.lastPlayed),
+    streak: integer(raw?.streak) ?? 0,
+  };
+}
+
+const isCode = (value) => /^\d[\dAB]$/.test(value);
+
+// dailyRoute: each guess is { code, hint }, hint being true if the game gave the department.
+const sanitizeDailyRoute = (raw) =>
+  sanitizeGuesses(raw, MAX_ROUTE_GUESSES, (guess) => isCode(guess?.code) && typeof guess.hint === 'boolean');
+
 // mystery: { record, number, guesses: [codes], lastPlayed, streak }, record being the number of
 // mysteries found in a row in free play, and the rest about the daily mystery.
 function sanitizeMystery(raw) {
-  const integer = (value) => (Number.isInteger(value) ? value : null);
-  const guesses = Array.isArray(raw?.guesses) ? raw.guesses : [];
-  const valid = guesses.length <= MYSTERY_TRIES && guesses.every((code) => /^\d[\dAB]$/.test(code));
   return {
     record: isScore(raw?.record, 10000) ? raw.record : 0,
-    number: integer(raw?.number),
-    guesses: valid ? guesses : [],
-    lastPlayed: integer(raw?.lastPlayed),
-    streak: integer(raw?.streak) ?? 0,
+    ...sanitizeGuesses(raw, MYSTERY_TRIES, isCode),
   };
 }
 
@@ -112,6 +126,31 @@ export function createProgress(storage = browserStorage()) {
       // Storage full or blocked: progress will last for this visit only.
       storage = null;
     }
+  }
+
+  // Progress of the given daily game: guesses already made, days won in a row, and whether it is over.
+  function getGuesses(name, number) {
+    const daily = read()[name];
+    const finished = daily.lastPlayed === number;
+    return {
+      guesses: daily.number === number ? daily.guesses : [],
+      streak: finished || daily.lastPlayed === number - 1 ? daily.streak : 0,
+      finished,
+    };
+  }
+
+  // Adds a guess to a daily game. The streak grows once it is won, and stops if it is lost.
+  function saveGuess(name, number, guess, { found, lost }) {
+    const daily = read()[name];
+    if (daily.number !== number) Object.assign(daily, { number, guesses: [] });
+    if (daily.lastPlayed === number) return; // already finished in another tab
+    daily.guesses.push(guess);
+    if (found || lost) {
+      const previous = daily.lastPlayed === number - 1 ? daily.streak : 0;
+      daily.streak = found ? previous + 1 : 0;
+      daily.lastPlayed = number;
+    }
+    write();
   }
 
   return {
@@ -164,37 +203,20 @@ export function createProgress(storage = browserStorage()) {
       mystery.record = Math.max(mystery.record, count);
       write();
     },
-    // Progress of the given daily mystery: guesses already made and days found in a row.
-    getMystery(number) {
-      const { mystery } = read();
-      const inStreak = mystery.lastPlayed === number || mystery.lastPlayed === number - 1;
-      return {
-        guesses: mystery.number === number ? mystery.guesses : [],
-        streak: inStreak ? mystery.streak : 0,
-      };
-    },
-    // Adds a guess to the daily mystery. The streak grows once it is found, and stops if it is lost.
-    saveMystery(number, code, { found, lost }) {
-      const { mystery } = read();
-      if (mystery.number !== number) Object.assign(mystery, { number, guesses: [] });
-      if (mystery.lastPlayed === number) return; // already finished in another tab
-      mystery.guesses.push(code);
-      if (found || lost) {
-        const previous = mystery.lastPlayed === number - 1 ? mystery.streak : 0;
-        mystery.streak = found ? previous + 1 : 0;
-        mystery.lastPlayed = number;
-      }
-      write();
-    },
+    getMystery: (number) => getGuesses('mystery', number),
+    saveMystery: (number, code, end) => saveGuess('mystery', number, code, end),
+    getDailyRoute: (number) => getGuesses('dailyRoute', number),
+    saveDailyRoute: (number, guess, end) => saveGuess('dailyRoute', number, guess, end),
     saveProfile(profile) {
       read().profile = profile;
       write();
     },
     // mode: 'draw', 'route' or 'mystery', wherever it was played.
     hasPlayed(mode) {
-      const { classic, easy, routes, mystery } = read();
-      if (mode === 'route') return routes > 0;
-      if (mode === 'mystery') return mystery.record > 0 || mystery.guesses.length > 0 || mystery.lastPlayed !== null;
+      const { classic, easy, routes, mystery, dailyRoute } = read();
+      const started = ({ guesses, lastPlayed }) => guesses.length > 0 || lastPlayed !== null;
+      if (mode === 'route') return routes > 0 || started(dailyRoute);
+      if (mode === 'mystery') return mystery.record > 0 || started(mystery);
       return [classic, easy].some(({ scores }) => Object.keys(scores).length > 0);
     },
     clear() {
