@@ -16,7 +16,9 @@ import { createMysteryScreen } from './mystery-screen.js';
 import { createNavigation, PAGES, readHash } from './navigation.js';
 import { createPages } from './pages.js';
 import { createPreferences } from './preferences.js';
+import { createProfile, XP } from './profile.js';
 import { createProgress } from './progress.js';
+import { notify, showEarned } from './reward.js';
 import { pickRoutes } from './route.js';
 import { createRouteScreen } from './route-screen.js';
 import { compare, level, resample } from './score.js';
@@ -67,7 +69,7 @@ const LEAVE_DUEL = {
 };
 const CLEAR_PROGRESS = {
   title: 'Tout effacer ?',
-  text: 'Vos records, votre carte et vos séries seront perdus.',
+  text: 'Votre niveau, vos badges, vos records et votre carte seront perdus.',
   accept: 'Effacer',
   refuse: 'Annuler',
 };
@@ -91,9 +93,23 @@ let routeScreen = null;
 let mysteryScreen = null;
 const progress = createProgress();
 const settings = createSettings();
-const pages = createPages({ progress, settings });
-const clock = createClock($('clock'));
 const duelStore = createDuelStore();
+const profile = createProfile({
+  progress,
+  onReward({ badge, level: reached, title }) {
+    if (badge) {
+      notify(pages.medal(badge), `Badge : ${badge.name}`, badge.text);
+      return;
+    }
+    const picture = document.createElement('span');
+    picture.className = 'medal';
+    picture.textContent = reached;
+    notify(picture, `Niveau ${reached}`, title);
+  },
+  onChange: () => pages.renderLevel(),
+});
+const pages = createPages({ progress, settings, profile, duelStore });
+const clock = createClock($('clock'));
 
 const board = createDrawingArea($('drawing'), (state) => {
   $('status').textContent = MESSAGES[state];
@@ -143,6 +159,7 @@ function currentDepartment() {
 function startDraw() {
   const { preview, rounds, seconds } = settings.get('draw');
   const ranked = isRanked('draw', settings.get('draw'));
+  profile.begin();
   game = { mode: 'draw', preview, seconds, ranked, picks: pickRandom(departments, rounds), results: [] };
   navigation.startGame('#/draw/play');
   showScreen($('round'));
@@ -157,6 +174,7 @@ function openDaily() {
     score,
     ...overlay(compare(trace, picks[i].outline)),
   }));
+  profile.begin();
   game = { mode: 'daily', number, picks, results };
   navigation.startGame('#/daily/play');
   if (results.length === ROUND_COUNT) {
@@ -186,6 +204,7 @@ function startDuel(nickname) {
   const kind = receivedDuel?.mode ?? settings.get('duel').mode;
   const values = receivedDuel?.settings ?? settings.get(`duel-${kind}`);
   const picks = receivedDuel?.picks ?? pickDuel(kind, values);
+  profile.begin();
   game = {
     mode: 'duel',
     kind,
@@ -249,7 +268,14 @@ function openDuel(link) {
   } else if (duel.players.length === 1) {
     showPage('duel', { link, ...duel });
   } else {
+    // The player who sent the duel learns its result.
+    const mine = duelStore.takeSent(duel);
+    const [sender, receiver] = duel.players.map(duelTotal);
+    const won = mine && compareScores(duel.mode, sender, receiver) > 0;
+    profile.begin();
+    if (won) profile.add(XP.victory, { victories: 1 });
     showDuel(duel);
+    if (won) celebrate(departments);
   }
 }
 
@@ -442,10 +468,13 @@ function submit() {
   const { score } = comparison;
   // Saved right away: leaving the game does not lose this score.
   const previous = progress.saveRound(countedMode(), code, score);
+  let xp = XP.drawing(score);
   if (game.mode === 'daily') {
     const rounded = drawing.map((point) => point.map((v) => Math.round(v * 1000) / 1000));
     progress.saveDaily(game.number, { score, trace: rounded });
+    if (game.results.length === ROUND_COUNT - 1) xp += XP.dailyCompleted;
   }
+  profile.add(xp);
   board.reveal(drawing, trace, model, rival?.trace);
   // No gain shown for the daily challenge (incomplete after resuming) nor in a duel.
   const gain = game.mode === 'draw' ? previous : undefined;
@@ -490,9 +519,22 @@ function showResult(result, verdict) {
 function advance() {
   if (game.results.length === game.picks.length) {
     showEnd();
+    finishGame();
     playEnd();
   } else if (onMap()) startMapRound();
   else startRound();
+}
+
+// What only a game just finished gives: the same result can be shown again later.
+function finishGame() {
+  if (game.mode === 'duel') {
+    const won = game.outcome === 'victory';
+    if (!game.opponent) duelStore.saveSent(currentDuel());
+    profile.add(XP.duel + (won ? XP.victory : 0), { duels: 1, victories: won ? 1 : 0 });
+  } else {
+    profile.add(0); // the record may give a badge
+  }
+  showEarned($('end-earned'), profile.earned());
 }
 
 // Entrance of the result of a game just finished: the totals count up, then the title and the record
@@ -533,6 +575,7 @@ function showEnd() {
   game.outcome = 'end';
   if (game.mode === 'daily' && total / game.picks.length >= GREAT_AVERAGE) game.outcome = 'victory';
   $('end').classList.remove('fresh');
+  showEarned($('end-earned'), profile.earned());
   stopScore();
   board.reset();
   $('end-title').textContent = pickVerdict(GAME_VERDICTS, total / game.picks.length);
@@ -752,7 +795,7 @@ $('back-home').addEventListener('click', async () => {
 $('clear').addEventListener('click', async () => {
   if (!await ask(CLEAR_PROGRESS)) return;
   progress.clear();
-  pages.render('map');
+  pages.render('profile');
 });
 
 // Page left open: the daily challenge and the time left must follow the clock.
@@ -775,6 +818,7 @@ try {
     departments,
     showScreen,
     url: gameUrl,
+    profile,
     getRecord: () => progress.read().routes,
     saveRecord: progress.saveRoutes,
   });
@@ -783,6 +827,7 @@ try {
     showScreen,
     url: gameUrl,
     progress,
+    profile,
     pick: (number) => pickDaily(departments, number, 1, MYSTERY_SEED)[0].code,
   });
   miniMap = drawMiniMap($('mini-map'), departments);

@@ -1,5 +1,6 @@
 // Preferences window: sound, vibrations and animations. They apply to the whole game.
 import { setReducedMotion } from './animation.js';
+import { setUpWindow } from './dialog.js';
 import { buildSettings } from './settings-form.js';
 import { enableSound, playSound } from './sound.js';
 
@@ -29,12 +30,7 @@ export function createPreferences(settings) {
     }, available());
     dialog.showModal();
   });
-  $('preferences-close').addEventListener('click', () => dialog.close());
-  // The content fills the window: a click on the element itself is outside.
-  dialog.addEventListener('click', (e) => {
-    if (e.target === dialog) dialog.close();
-  });
-  window.addEventListener('hashchange', () => dialog.close()); // back button
+  setUpWindow(dialog, $('preferences-close'));
 
   apply();
 }

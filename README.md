@@ -58,14 +58,17 @@ perl -pi -e 's/\?v=(\d+)/"?v=".($1+1)/ge' index.html
 |---|---|
 | `js/game.js` | Entry point: flow of a drawing game, links between pages and games |
 | `js/navigation.js` | Addresses of the pages and games, back button |
-| `js/pages.js` | Home, page of each mode and player's map |
+| `js/pages.js` | Home and page of each mode |
+| `js/profile-page.js` | Profile page: level, map of the best scores, badges, records |
+| `js/profile.js` | Experience, levels and badges |
+| `js/reward.js` | Badge and level notifications, experience given by a game |
 | `js/settings.js` | Settings of the modes and duels, kept in the browser |
 | `js/settings-form.js` | Rows of settings, on the pages and in the preferences |
 | `js/preferences.js` | Preferences window: sound, vibrations, animations |
 | `js/sound.js` | Sounds, made by the browser without any file |
 | `js/confetti.js` | Celebration of a record or a victory |
 | `js/clock.js` | Time limit |
-| `js/dialog.js` | Confirmation window |
+| `js/dialog.js` | Confirmation window, closing of the other ones |
 | `js/art.js` | Overlaid outlines: round summaries and illustrations |
 | `js/drawing.js` | Drawing area |
 | `js/geo.js` | Loading and projection of the outlines |
@@ -79,7 +82,7 @@ perl -pi -e 's/\?v=(\d+)/"?v=".($1+1)/ge' index.html
 | `js/rival.js` | Duel on the map: departments named by the opponent |
 | `js/department-field.js` | Input of a department, with suggestions |
 | `js/share.js` | Share menu or copy |
-| `js/progress.js` | Records, best scores and daily challenge progress |
+| `js/progress.js` | Records, best scores, daily challenge progress and profile |
 | `js/animation.js` | Animations |
 | `js/score.js` | Scoring |
 | `data/departments.geojson` | Outlines of the departments |

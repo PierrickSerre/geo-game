@@ -229,6 +229,7 @@ button.subtle {
   color: var(--text-soft);
   font-weight: 600;
   text-decoration: none;
+  white-space: nowrap;
 }
 
 .nav a:hover {
@@ -252,6 +253,17 @@ button.subtle {
 
 .nav a[aria-current] svg {
   color: var(--sun);
+}
+
+@media (min-width: 40rem) and (max-width: 52rem) {
+  .nav {
+    gap: 0;
+  }
+
+  .nav a {
+    gap: 0.35rem;
+    padding: 0 0.65rem;
+  }
 }
 
 :is([data-screen="round"], [data-screen="route"], [data-screen="mystery"]) .nav {
@@ -279,7 +291,6 @@ button.subtle {
     min-height: 3.1rem;
     padding: 0;
     font-size: 0.75rem;
-    white-space: nowrap;
   }
 
   .nav svg {
@@ -1005,16 +1016,16 @@ a.card:hover .thumb {
     display: none;
   }
 
-  .form {
+  #page-duel .form {
     grid-template-columns: auto minmax(0, 1fr);
     align-items: center;
   }
 
-  .form > :not(label, #nickname) {
+  #page-duel .form > :not(label, #nickname) {
     grid-column: 1 / -1;
   }
 
-  .form label {
+  #page-duel .form label {
     margin: 0;
   }
 }
@@ -1159,7 +1170,7 @@ a.card:hover .thumb {
   font-weight: 700;
 }
 
-/* Player's map */
+/* Profile: map of the best scores and records */
 
 .toggle {
   display: flex;
@@ -1219,9 +1230,9 @@ button.link {
   transition: width 0.5s;
 }
 
-.page-map [data-level="high"] { --color: var(--high); }
-.page-map [data-level="medium"] { --color: var(--medium); }
-.page-map [data-level="low"] { --color: var(--low); }
+.page-profile [data-level="high"] { --color: var(--high); }
+.page-profile [data-level="medium"] { --color: var(--medium); }
+.page-profile [data-level="low"] { --color: var(--low); }
 
 .progress-bar i,
 .levels li::before {
@@ -1283,9 +1294,406 @@ button.link {
 }
 
 @media (max-width: 40rem) {
-  .page-map .art {
+  .page-profile .art {
+    order: 0;
     height: 42vh;
     height: 42dvh;
+  }
+}
+
+/* Profile: identity and badges */
+
+.identity {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  gap: 0.7rem 1rem;
+  padding: 1rem 1.1rem 1.2rem;
+  border: 1px solid var(--line);
+  border-radius: 1.4rem;
+  background: var(--panel);
+}
+
+.identity h2 {
+  font-size: clamp(1.5rem, 7.5vw, 1.9rem);
+}
+
+.identity-text p {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 0.6rem;
+  color: var(--text-soft);
+}
+
+.identity button.link {
+  margin: 0;
+}
+
+.avatar {
+  display: grid;
+  place-items: center;
+  width: 5rem;
+  height: 5rem;
+  min-height: 0;
+  padding: 0.7rem;
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 25%, #1f7aa8, #0d4a70);
+  box-shadow: 0 0 0 3px var(--sun);
+}
+
+.avatar:hover:not(:disabled) {
+  box-shadow: 0 0 0 5px var(--sun);
+  transform: none;
+}
+
+.avatar svg {
+  width: 100%;
+  height: 100%;
+}
+
+.region {
+  fill: var(--land-0);
+  stroke: #eafbd0;
+  stroke-width: 1.5;
+  stroke-linejoin: round;
+}
+
+.avatar .person,
+.medal svg:not(.region) {
+  fill: none;
+  stroke: currentcolor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.avatar .person {
+  color: var(--text);
+}
+
+.level-line {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  grid-column: 1 / -1;
+  color: var(--text-soft);
+  font-size: 0.9rem;
+}
+
+.level-line b {
+  color: var(--text);
+  font-size: 1.15rem;
+  font-style: italic;
+  font-weight: 800;
+}
+
+.gauge-line {
+  height: 0.5rem;
+  overflow: hidden;
+  border-radius: 1rem;
+  background: rgb(0 0 0 / 35%);
+}
+
+.gauge-line i {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--sun);
+}
+
+.identity .gauge-line {
+  grid-column: 1 / -1;
+  height: 0.75rem;
+}
+
+.page-profile h3 {
+  font-size: 1.3rem;
+}
+
+.page-profile h3 span {
+  color: var(--text-soft);
+  font-size: 1rem;
+  font-weight: 500;
+}
+
+.achievements,
+.player-records {
+  display: grid;
+  align-content: start;
+  align-self: start;
+  gap: 0.8rem;
+  min-width: 0;
+}
+
+.badges {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(8.25rem, 100%), 1fr));
+  gap: 0.7rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.badges li {
+  position: relative;
+  display: grid;
+  grid-template-rows: auto 1fr;
+  justify-items: center;
+  gap: 0.5rem;
+  padding: 1rem 0.7rem 0.9rem;
+  border: 1px solid var(--line);
+  border-radius: 1.2rem;
+  background: rgb(6 30 49 / 45%);
+  text-align: center;
+}
+
+.badges .done {
+  background: var(--panel);
+}
+
+.badges strong,
+.badges p span {
+  display: block;
+  text-wrap: balance;
+}
+
+.badges p span,
+.badges small {
+  color: var(--text-soft);
+  font-size: 0.8rem;
+  line-height: 1.3;
+}
+
+.badges .gauge-line {
+  width: 100%;
+  height: 0.35rem;
+}
+
+.medal {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 3.75rem;
+  height: 3.75rem;
+  padding: 0.75rem;
+  border-radius: 50%;
+  background: linear-gradient(160deg, #ffe08a, var(--sun) 55%, #e6a51f);
+  box-shadow: 0 3px 0 var(--sun-shadow);
+  color: var(--on-sun);
+  font-size: 1.5rem;
+  font-style: italic;
+  font-weight: 800;
+}
+
+.medal svg {
+  width: 100%;
+  height: 100%;
+}
+
+.medal .region {
+  fill: #2f7d4a;
+  stroke: #1c5631;
+}
+
+.badges li:not(.done) .medal {
+  background: rgb(139 227 239 / 10%);
+  box-shadow: none;
+  color: var(--text-soft);
+}
+
+.badges li:not(.done) .region {
+  fill: var(--blank-0);
+  stroke: none;
+}
+
+.form select {
+  width: 100%;
+  min-height: 3.25rem;
+  padding: 0 0.8rem;
+  border: 2px solid var(--line);
+  border-radius: 0.9rem;
+  background: #0b2f4a;
+  color: var(--text);
+  font: inherit;
+  font-weight: 600;
+}
+
+.dialog-content.form label {
+  text-align: left;
+}
+
+/* Level of the player, next to the name of the page. */
+.nav-level {
+  min-width: 1.5rem;
+  padding: 0.1rem 0.4rem;
+  border-radius: 1rem;
+  background: var(--sun);
+  color: var(--on-sun);
+  font-size: 0.8rem;
+  line-height: 1.3;
+  text-align: center;
+}
+
+/* What a game gave, under its result */
+
+.earned {
+  display: grid;
+  grid-template-columns: auto minmax(3rem, 1fr) auto;
+  align-items: center;
+  gap: 0.8rem;
+  width: 100%;
+  max-width: 24rem;
+  color: var(--text-soft);
+  font-size: 0.9rem;
+  white-space: nowrap;
+}
+
+.earned b {
+  color: var(--sun);
+  font-size: 1.1rem;
+  font-style: italic;
+  font-weight: 800;
+}
+
+@keyframes fill-up {
+  from { width: var(--from); }
+}
+
+.earned i {
+  animation: fill-up 0.9s ease-out 0.5s backwards;
+}
+
+/* Badge or level just earned: never in the way of the game. */
+.notification {
+  position: fixed;
+  top: max(0.75rem, env(safe-area-inset-top));
+  left: 0;
+  z-index: 5;
+  display: grid;
+  justify-items: center;
+  width: 100%;
+  padding: 0 1rem;
+  pointer-events: none;
+}
+
+.notification-content {
+  display: flex;
+  align-items: center;
+  gap: 0.9rem;
+  max-width: 24rem;
+  padding: 0.6rem 1.3rem 0.7rem 0.7rem;
+  border: 1px solid var(--line);
+  border-radius: 3rem;
+  background: #0b3553;
+  box-shadow: 0 14px 36px rgb(0 0 0 / 45%);
+  animation: drop-in 0.4s ease-out;
+}
+
+@keyframes drop-in {
+  from { opacity: 0; transform: translateY(-1.5rem); }
+}
+
+.notification .medal {
+  width: 3rem;
+  height: 3rem;
+  padding: 0.6rem;
+}
+
+.notification strong,
+.notification p span {
+  display: block;
+}
+
+.notification p span {
+  color: var(--text-soft);
+  font-size: 0.9rem;
+}
+
+@media (max-width: 40rem) {
+  .nav a {
+    position: relative;
+  }
+
+  .nav-level {
+    position: absolute;
+    top: 0.1rem;
+    left: calc(50% + 0.55rem);
+    min-width: 1.15rem;
+    padding: 0 0.25rem;
+    font-size: 0.7rem;
+  }
+
+  /* Small enough to cover the top bar only, not the result under it. */
+  .notification {
+    top: max(0.3rem, env(safe-area-inset-top));
+  }
+
+  .notification-content {
+    gap: 0.6rem;
+    padding: 0.3rem 1.1rem 0.4rem 0.4rem;
+    line-height: 1.2;
+  }
+
+  .notification .medal {
+    width: 2.4rem;
+    height: 2.4rem;
+    padding: 0.45rem;
+  }
+
+  .notification p span {
+    font-size: 0.8rem;
+  }
+}
+
+/* The identity and the progress on the left of the map, then the badges and the records: one above the
+   other, or side by side on a wide screen. */
+@media (min-width: 40rem) {
+  .page-profile {
+    grid-template-columns: minmax(17rem, 24rem) minmax(0, 1fr);
+    align-content: start;
+    row-gap: 1.5rem;
+  }
+
+  .page-profile .identity {
+    align-self: end;
+  }
+
+  .page-profile .page-main {
+    align-self: start;
+  }
+
+  .page-profile .art {
+    position: static;
+    grid-row: 1 / 3;
+    grid-column: 2;
+    align-self: center;
+    height: clamp(16rem, min(46vw, 62vh), 36rem);
+  }
+
+  .achievements {
+    grid-row: 3;
+    grid-column: 1 / -1;
+  }
+
+  .player-records {
+    grid-row: 4;
+    grid-column: 1 / -1;
+  }
+}
+
+@media (min-width: 64rem) {
+  .achievements {
+    grid-column: 2;
+  }
+
+  .player-records {
+    grid-row: 3;
+    grid-column: 1;
+  }
+
+  .badges {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
   }
 }
 

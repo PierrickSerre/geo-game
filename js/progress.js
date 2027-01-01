@@ -1,5 +1,6 @@
 // Player progress: record and best score per department for each mode, daily challenge and daily
-// mystery progress, route and mystery records. Everything stays in the browser (localStorage).
+// mystery progress, route and mystery records, profile. Everything stays in the browser
+// (localStorage).
 
 const KEY = 'geografix.progress';
 const OLD_KEY = 'geo-game.progression'; // same content, with French names
@@ -30,6 +31,7 @@ function sanitize(raw) {
   data.daily = sanitizeDaily(raw?.daily);
   data.routes = isScore(raw?.routes, 10000) ? raw.routes : 0; // record: routes in a row
   data.mystery = sanitizeMystery(raw?.mystery);
+  data.profile = sanitizeProfile(raw?.profile);
   return data;
 }
 
@@ -72,6 +74,19 @@ function sanitizeMystery(raw) {
     guesses: valid ? guesses : [],
     lastPlayed: integer(raw?.lastPlayed),
     streak: integer(raw?.streak) ?? 0,
+  };
+}
+
+// profile: see profile.js, which creates it. null before that.
+function sanitizeProfile(raw) {
+  const isCount = (value) => isScore(value, 1e9);
+  if (!isCount(raw?.xp)) return null;
+  const counters = ['perfectRoutes', 'quickMysteries', 'duels', 'victories', 'bestStreak'];
+  return {
+    xp: raw.xp,
+    ...Object.fromEntries(counters.map((name) => [name, isCount(raw[name]) ? raw[name] : 0])),
+    badges: Array.isArray(raw.badges) ? raw.badges.filter((id) => typeof id === 'string') : [],
+    avatar: /^\d[\dAB]$/.test(raw.avatar) ? raw.avatar : null,
   };
 }
 
@@ -169,6 +184,10 @@ export function createProgress(storage = browserStorage()) {
         mystery.streak = found ? previous + 1 : 0;
         mystery.lastPlayed = number;
       }
+      write();
+    },
+    saveProfile(profile) {
+      read().profile = profile;
       write();
     },
     clear() {

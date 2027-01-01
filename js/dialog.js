@@ -1,4 +1,5 @@
-// Confirmation window, in the style of the game instead of the browser's.
+// Windows over the page: confirmation, in the style of the game instead of the browser's, and what
+// the other ones share.
 
 const $ = (id) => document.getElementById(id);
 
@@ -32,3 +33,12 @@ $('dialog').addEventListener('close', () => {
 $('dialog').addEventListener('click', (e) => {
   if (e.target === $('dialog')) answer(false);
 });
+
+// A window closed by its button, a click outside or the back button of the browser.
+export function setUpWindow(dialog, closeButton) {
+  closeButton.addEventListener('click', () => dialog.close());
+  dialog.addEventListener('click', (e) => {
+    if (e.target === dialog) dialog.close();
+  });
+  window.addEventListener('hashchange', () => dialog.close());
+}

@@ -216,15 +216,19 @@ export function resultText({ mode, settings, players: [a, b] }, url) {
   return `${title}\n${line(first)}\n${line(second)}\n${url}`;
 }
 
+// What identifies the duel sent by a player: the result they get back holds the same picks and scores.
+export const sentKey = ({ mode, picks, players: [{ nickname, rounds }] }) =>
+  [mode, picks.join(), cleanNickname(nickname), rounds.map(({ score }) => score).join()].join('|');
+
 // Keeps the nickname and the duels already played: opening a link again then shows the result,
-// instead of allowing a second try.
+// instead of allowing a second try. Keeps those sent too, to recognize their result.
 const KEY = 'geografix.duels';
 const OLD_KEY = 'geo-game.duels'; // same content, with French names
 const MAX_DUELS = 20;
 const duelKey = (link) => link.slice(-32);
 
 export function createDuelStore(storage) {
-  let data = { nickname: '', played: [] }; // played: [[key, result link], ...]
+  let data = { nickname: '', played: [], sent: [] }; // played: [[key, result link], ...]; sent: [key, ...]
 
   function read() {
     try {
@@ -235,6 +239,7 @@ export function createDuelStore(storage) {
         data = {
           nickname: cleanNickname(raw.nickname ?? ''),
           played: Array.isArray(raw.played) ? raw.played.filter(Array.isArray) : [],
+          sent: Array.isArray(raw.sent) ? raw.sent : [],
         };
       }
     } catch {
@@ -262,6 +267,19 @@ export function createDuelStore(storage) {
       read().played.push([duelKey(link), result]);
       data.played = data.played.slice(-MAX_DUELS);
       write();
+    },
+    saveSent(duel) {
+      read().sent.push(sentKey(duel));
+      data.sent = data.sent.slice(-MAX_DUELS);
+      write();
+    },
+    // True once per duel sent: when its result comes back.
+    takeSent(duel) {
+      const index = read().sent.indexOf(sentKey(duel));
+      if (index < 0) return false;
+      data.sent.splice(index, 1);
+      write();
+      return true;
     },
   };
 }

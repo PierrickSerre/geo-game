@@ -1,5 +1,5 @@
 // Overlaid outlines: summary of a round, and illustrations of the pages.
-import { fitToFrame } from './geo.js';
+import { fitToFrame, project } from './geo.js';
 import { compare, resample } from './score.js';
 
 // Places the compared outlines in the same frame, with the opponent's drawing if there is one:
@@ -23,6 +23,12 @@ export function thumbnail(outlines) {
   const paths = ['model', 'rival', 'trace'].filter((name) => outlines[name])
     .map((name) => `<path class="${name}" d="${toPath(outlines[name])}"/>`);
   return `<svg class="thumb" viewBox="0 0 100 100" aria-hidden="true">${paths.join('')}</svg>`;
+}
+
+// Shape of one or several neighboring departments, as they are on the map.
+export function regionShape(departments) {
+  const outlines = fitToFrame(departments.map(({ ring }) => project(ring, 46.5)), 0.04);
+  return `<svg class="region" viewBox="0 0 100 100" aria-hidden="true"><path d="${outlines.map(toPath).join('')}"/></svg>`;
 }
 
 // Imitates a drawing from memory: the real outline, smoothed and a little off. "phase" changes the

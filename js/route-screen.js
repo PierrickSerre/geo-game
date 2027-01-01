@@ -4,6 +4,8 @@ import { createClock } from './clock.js';
 import { celebrate } from './confetti.js';
 import { createDepartmentField, focusFirst } from './department-field.js';
 import { drawRouteMap } from './map.js';
+import { XP } from './profile.js';
+import { showEarned } from './reward.js';
 import { showRival } from './rival.js';
 import { createRun, routesText } from './route.js';
 import { isRanked } from './settings.js';
@@ -15,7 +17,7 @@ const STATE_LABELS = { good: 'sur la route', detour: 'un détour', far: 'trop lo
 
 const $ = (id) => document.getElementById(id);
 
-// app: { departments, showScreen, url, getRecord, saveRecord }
+// app: { departments, showScreen, url, profile, getRecord, saveRecord }
 export function createRouteScreen(app) {
   const { departments } = app;
   const names = new Map(departments.map(({ code, name }) => [code, name]));
@@ -40,6 +42,7 @@ export function createRouteScreen(app) {
 
   function startRun(newSettings) {
     duel = null;
+    app.profile.begin();
     start(newSettings);
   }
 
@@ -161,11 +164,12 @@ export function createRouteScreen(app) {
     clock.stop();
     franceMap.drawRoute(run.bestRoute());
     playSound(run.isPerfect() ? 'perfect' : 'success', AFTER_GUESS);
+    if (!duel && isRanked('route', settings)) app.saveRecord(completed);
+    app.profile.add(XP.route(run.isPerfect()), { perfectRoutes: run.isPerfect() ? 1 : 0 });
     if (duel) {
       endDuelRound();
       return;
     }
-    if (isRanked('route', settings)) app.saveRecord(completed);
     if (run.isPerfect()) announce('Trajet parfait ! Un essai gagné.', 'good');
     else if (named.length === minimum) announce('Arrivée, avec un coup de pouce !', 'good');
     else announce(`Arrivée ! ${plural(named.length, 'département')} nommés, ${minimum} suffisaient.`, 'good');
@@ -208,6 +212,7 @@ export function createRouteScreen(app) {
     if (beaten) $('route-record').textContent = record > 0 ? 'Nouveau record !' : 'Premier record !';
     if (!ranked) $('route-record').textContent = 'Partie libre : ne compte pas pour le record.';
     $('route-record').classList.toggle('new', beaten);
+    showEarned($('route-earned'), app.profile.earned());
     $('route-share').textContent = 'Partager';
     $('route-share').hidden = completed === 0;
   }

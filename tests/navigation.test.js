@@ -12,6 +12,10 @@ test('an empty or unknown address leads to the home page', () => {
   }
 });
 
+test('the former address of the map leads to the profile', () => {
+  assert.deepEqual(readHash('#/map'), { page: 'profile', playing: false });
+});
+
 test('recognizes a game in progress and a duel', () => {
   assert.deepEqual(readHash('#/route/play'), { page: 'route', playing: true });
   assert.deepEqual(readHash('#duel=AbC-_9'), { duel: 'AbC-_9', playing: false });
