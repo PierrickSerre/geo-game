@@ -1,8 +1,9 @@
-// Progression du joueur : record et meilleur score par département, pour
-// chaque mode. Tout reste dans le navigateur (localStorage).
+// Progression du joueur : record et meilleur score par département pour
+// chaque mode, et avancement du défi du jour. Tout reste dans le navigateur (localStorage).
 
 const CLE = 'geo-game.progression';
 export const MODES = ['classique', 'facile'];
+const MANCHES_DEFI = 5;
 
 function stockageNavigateur() {
   try {
@@ -24,7 +25,23 @@ function nettoyer(brut) {
       scores: Object.fromEntries(Object.entries(scores ?? {}).filter(([, s]) => estScore(s, 100))),
     };
   }
+  donnees.defi = nettoyerDefi(brut?.defi);
   return donnees;
+}
+
+// defi : { numero, resultats: [{ score, trace }], dernierFini, serie }
+function nettoyerDefi(brut) {
+  const entier = (valeur) => (Number.isInteger(valeur) ? valeur : null);
+  const resultats = Array.isArray(brut?.resultats) ? brut.resultats : [];
+  const valides = resultats.length <= MANCHES_DEFI && resultats.every((r) =>
+    estScore(r?.score, 100) && Array.isArray(r.trace) && r.trace.length > 2
+    && r.trace.every((p) => Array.isArray(p) && p.length === 2 && p.every(Number.isFinite)));
+  return {
+    numero: entier(brut?.numero),
+    resultats: valides ? resultats : [],
+    dernierFini: entier(brut?.dernierFini),
+    serie: entier(brut?.serie) ?? 0,
+  };
 }
 
 export function creerProgression(stockage = stockageNavigateur()) {
@@ -68,6 +85,27 @@ export function creerProgression(stockage = stockageNavigateur()) {
       progres.record = Math.max(total, precedent ?? 0);
       ecrire();
       return precedent;
+    },
+    // Avancement du défi donné : manches déjà jouées et série de jours en cours.
+    lireDefi(numero) {
+      const { defi } = lire();
+      const enSerie = defi.dernierFini === numero || defi.dernierFini === numero - 1;
+      return {
+        resultats: defi.numero === numero ? defi.resultats : [],
+        serie: enSerie ? defi.serie : 0,
+      };
+    },
+    // Ajoute une manche au défi. La série grandit quand il est terminé.
+    enregistrerDefi(numero, resultat) {
+      const { defi } = lire();
+      if (defi.numero !== numero) Object.assign(defi, { numero, resultats: [] });
+      if (defi.resultats.length >= MANCHES_DEFI) return; // déjà fini dans un autre onglet
+      defi.resultats.push(resultat);
+      if (defi.resultats.length === MANCHES_DEFI) {
+        defi.serie = defi.dernierFini === numero - 1 ? defi.serie + 1 : 1;
+        defi.dernierFini = numero;
+      }
+      ecrire();
     },
     effacer() {
       donnees = nettoyer(null);

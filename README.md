@@ -12,6 +12,8 @@ français, le jeu note la précision de votre tracé.
   se referme toute seule.
 - Seule la forme est notée, sur 100. La taille et la position ne comptent pas,
   mais l'orientation compte : gardez le nord en haut.
+- Le défi du jour propose les mêmes 5 départements à tout le monde, avec un seul
+  essai par jour. Il se reprend là où on l'a laissé.
 - En mode facile, la silhouette s'affiche 3 secondes avant de dessiner.
 
 ## Lancer en local
@@ -51,7 +53,8 @@ perl -pi -e 's/\?v=(\d+)/"?v=".($1+1)/ge' index.html
 | `js/dessin.js` | Zone de dessin |
 | `js/geo.js` | Chargement et projection des contours |
 | `js/carte.js` | Carte de France en relief |
-| `js/progression.js` | Records et meilleurs scores |
+| `js/defi.js` | Défi du jour : tirage selon la date, texte à partager |
+| `js/progression.js` | Records, meilleurs scores et avancement du défi |
 | `js/animation.js` | Animations |
 | `js/score.js` | Calcul du score |
 | `data/departements.geojson` | Contours des départements |

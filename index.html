@@ -12,16 +12,17 @@
   <!-- À chaque mise en ligne, augmenter partout le numéro ?v= ci-dessous : les
        navigateurs rechargent alors tous les fichiers ensemble, au lieu de
        mélanger d'anciennes versions en cache avec les nouvelles. -->
-  <link rel="stylesheet" href="style.css?v=3">
+  <link rel="stylesheet" href="style.css?v=4">
   <script type="importmap">
     {
       "imports": {
-        "./js/animation.js": "./js/animation.js?v=3",
-        "./js/carte.js": "./js/carte.js?v=3",
-        "./js/dessin.js": "./js/dessin.js?v=3",
-        "./js/geo.js": "./js/geo.js?v=3",
-        "./js/progression.js": "./js/progression.js?v=3",
-        "./js/score.js": "./js/score.js?v=3"
+        "./js/animation.js": "./js/animation.js?v=4",
+        "./js/carte.js": "./js/carte.js?v=4",
+        "./js/defi.js": "./js/defi.js?v=4",
+        "./js/dessin.js": "./js/dessin.js?v=4",
+        "./js/geo.js": "./js/geo.js?v=4",
+        "./js/progression.js": "./js/progression.js?v=4",
+        "./js/score.js": "./js/score.js?v=4"
       }
     }
   </script>
@@ -34,7 +35,7 @@
       }
     }, true);
   </script>
-  <script type="module" src="js/jeu.js?v=3"></script>
+  <script type="module" src="js/jeu.js?v=4"></script>
 </head>
 <body data-ecran="accueil">
   <header class="barre">
@@ -53,16 +54,25 @@
       <svg id="carte" class="carte" viewBox="0 0 1160 996" role="img" aria-label="Carte en relief des départements français"></svg>
       <div class="menu">
         <h2 class="accroche">Dessinez la France de mémoire</h2>
-        <button id="jouer" class="mode principal" type="button" disabled>
-          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20l1-5L16 4l4 4L9 19z M13 7l4 4"/></svg>
-          <span><strong>Classique</strong> 5 départements, sans aide</span>
-          <span id="record-classique" class="record-mode" hidden>Record <b></b></span>
+        <button id="jouer-defi" class="mode principal" type="button" disabled>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5h14a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2zM3 10h18M8 2v5M16 2v5M9 15.5l2 2 4-4"/></svg>
+          <span><strong>Défi du jour</strong> <span id="defi-texte">Les mêmes 5 départements pour tous</span></span>
+          <span class="record-mode"><span id="defi-etiquette">Défi</span> <b id="defi-valeur"></b></span>
         </button>
-        <button id="jouer-facile" class="mode" type="button" disabled>
-          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>
-          <span><strong>Facile</strong> Aperçu de 3 secondes</span>
-          <span id="record-facile" class="record-mode" hidden>Record <b></b></span>
-        </button>
+        <div class="duo">
+          <button id="jouer" class="mode" type="button" disabled>
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20l1-5L16 4l4 4L9 19z M13 7l4 4"/></svg>
+            <strong>Classique</strong>
+            <span>5 au hasard</span>
+            <span id="record-classique" class="record-mode" hidden>Record <b></b></span>
+          </button>
+          <button id="jouer-facile" class="mode" type="button" disabled>
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>
+            <strong>Facile</strong>
+            <span>Avec un aperçu</span>
+            <span id="record-facile" class="record-mode" hidden>Record <b></b></span>
+          </button>
+        </div>
         <p id="regle" class="regle">
           Un seul trait par département. Seule la forme est notée, ni la taille
           ni la position : gardez juste le nord en haut.
@@ -125,6 +135,7 @@
       <ol id="details" class="details"></ol>
       <div class="actions">
         <button id="accueil-retour" class="secondaire" type="button">Accueil</button>
+        <button id="partager" type="button">Partager</button>
         <button id="rejouer" class="principal" type="button">Rejouer</button>
       </div>
     </section>

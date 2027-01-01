@@ -67,3 +67,39 @@ test('effacer remet tout à zéro', () => {
   progression.effacer();
   assert.deepEqual(progression.lire().classique, { record: null, scores: {} });
 });
+
+const manche = (score) => ({ score, trace: [[0, 0], [1, 0], [1, 1]] });
+const jouerDefi = (progression, numero) => {
+  for (let i = 0; i < 5; i++) progression.enregistrerDefi(numero, manche(50));
+};
+
+test('un défi commencé se retrouve, et s\'efface le lendemain', () => {
+  const stockage = fauxStockage();
+  creerProgression(stockage).enregistrerDefi(3, manche(70));
+  assert.deepEqual(creerProgression(stockage).lireDefi(3).resultats, [manche(70)]);
+  assert.deepEqual(creerProgression(stockage).lireDefi(4).resultats, []);
+});
+
+test('un défi terminé ne se rejoue pas', () => {
+  const progression = creerProgression(fauxStockage());
+  jouerDefi(progression, 3);
+  progression.enregistrerDefi(3, manche(100));
+  assert.equal(progression.lireDefi(3).resultats.length, 5);
+  assert.equal(progression.lireDefi(3).serie, 1);
+});
+
+test('la série compte les jours consécutifs et repart à 1 après un oubli', () => {
+  const progression = creerProgression(fauxStockage());
+  jouerDefi(progression, 3);
+  jouerDefi(progression, 4);
+  assert.equal(progression.lireDefi(4).serie, 2);
+  assert.equal(progression.lireDefi(5).serie, 2); // pas encore perdue
+  assert.equal(progression.lireDefi(6).serie, 0);
+  jouerDefi(progression, 6);
+  assert.equal(progression.lireDefi(6).serie, 1);
+});
+
+test('un défi abîmé est ignoré', () => {
+  const contenu = JSON.stringify({ defi: { numero: 3, resultats: [{ score: 50, trace: 'x' }], serie: 'y' } });
+  assert.deepEqual(creerProgression(fauxStockage(contenu)).lireDefi(3), { resultats: [], serie: 0 });
+});

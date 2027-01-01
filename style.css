@@ -422,8 +422,58 @@ footer {
   font-weight: 800;
 }
 
-/* Record du mode, à droite de son bouton. */
+/* Modes classique et facile, côte à côte. */
+.duo {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.9rem;
+}
+
+.duo .mode {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  align-content: start;
+  gap: 0.2rem 0.5rem;
+  padding: 0.7rem 0.9rem;
+  font-size: 0.85rem;
+}
+
+.duo .mode svg {
+  width: 1.4rem;
+  height: 1.4rem;
+}
+
+.duo .mode strong {
+  font-size: 1.15rem;
+}
+
+.duo .mode > span {
+  grid-column: 1 / -1;
+}
+
+.duo .record-mode {
+  margin: 0;
+  text-align: left;
+}
+
+.duo .record-mode b {
+  display: inline;
+  font-size: 1.1rem;
+}
+
+@media (max-width: 23rem) {
+  .duo .mode svg {
+    display: none;
+  }
+
+  .progres .bascule button {
+    padding: 0 0.5rem;
+  }
+}
+
+/* Record ou score, à droite du bouton. */
 .record-mode {
+  flex: none;
   margin-left: auto;
   font-size: 0.8rem;
   text-align: center;
@@ -864,6 +914,10 @@ button.lien {
 
 /* Fin de partie */
 
+#fin .actions button {
+  padding: 0 0.5rem;
+}
+
 #fin {
   display: grid;
   align-content: center;
@@ -955,6 +1009,7 @@ button.lien {
 }
 
 .details .nom {
+  align-self: end;
   font-weight: 500;
   line-height: 1.2;
 }
@@ -965,10 +1020,22 @@ button.lien {
   grid-row: 1 / 3;
 }
 
-/* Sous le nom du département. */
+/* Sous le nom du département, qui se centre s'il n'y a pas de gain. */
+.details .gain:empty {
+  display: none;
+}
+
+@media (max-width: 55.99rem) {
+  .details .nom:has(+ .gain:empty) {
+    grid-row: 1 / 3;
+    align-self: center;
+  }
+}
+
 .details .gain {
   grid-column: 3;
   grid-row: 2;
+  align-self: start;
   color: var(--ecume);
   font-size: 0.8rem;
   font-weight: 700;
@@ -1000,8 +1067,10 @@ button.lien {
 
   .details svg,
   .details .plaque,
+  .details .nom,
   .details strong {
     grid-row: auto;
+    align-self: center;
   }
 
   .details svg,

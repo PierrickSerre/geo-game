@@ -1,6 +1,7 @@
 // Point d'entrée : déroulé d'une partie (accueil, manches, résultat final).
 import { adoucir, animer } from './animation.js';
 import { dessinerCarte } from './carte.js';
+import { numeroDuDefi, tempsRestant, texteAPartager, tirerDefi } from './defi.js';
 import { creerZoneDessin } from './dessin.js';
 import { cadrer, chargerDepartements } from './geo.js';
 import { creerProgression, MODES } from './progression.js';
@@ -39,7 +40,7 @@ const ecrans = [$('accueil'), $('manche'), $('fin')];
 let departements = [];
 let carte = null;
 let modeCarte = null; // mode dont la carte montre les scores
-let partie = null; // { facile, tirage, resultats: [{ score, trace, modele, precedent }] }
+let partie = null; // { mode, numero, tirage, resultats: [{ score, trace, modele, precedent }] }
 let minuterie = null; // compte à rebours du mode facile
 let arreterScore = () => {};
 const progression = creerProgression();
@@ -51,7 +52,8 @@ const zone = creerZoneDessin($('dessin'), (etat) => {
 });
 
 const choisirVerdict = (liste, score) => liste.find(([minimum]) => score >= minimum)[1];
-const modeEnCours = () => (partie.facile ? 'facile' : 'classique');
+// Le défi se joue sans aide : ses scores comptent sur la carte du mode classique.
+const modeCompte = () => (partie.mode === 'facile' ? 'facile' : 'classique');
 const totaliser = () => partie.resultats.reduce((somme, { score }) => somme + score, 0);
 
 function afficherEcran(ecran) {
@@ -81,10 +83,33 @@ function departementEnCours() {
   return partie.tirage[partie.resultats.length];
 }
 
-function commencerPartie(facile) {
-  partie = { facile, tirage: tirer(departements, NB_MANCHES), resultats: [] };
+function commencerPartie(mode) {
+  partie = { mode, tirage: tirer(departements, NB_MANCHES), resultats: [] };
   afficherEcran($('manche'));
   commencerManche();
+}
+
+// Commence le défi du jour, le reprend, ou montre son résultat s'il est fini.
+function ouvrirDefi() {
+  const numero = numeroDuDefi();
+  const tirage = tirerDefi(departements, numero, NB_MANCHES);
+  const resultats = progression.lireDefi(numero).resultats.map(({ score, trace }, i) => ({
+    score,
+    ...superposition(comparer(trace, tirage[i].contour)),
+  }));
+  partie = { mode: 'defi', numero, tirage, resultats };
+  if (resultats.length === NB_MANCHES) {
+    afficherFin();
+  } else {
+    afficherEcran($('manche'));
+    commencerManche();
+  }
+}
+
+// Place les deux contours comparés dans le même cadre.
+function superposition(comparaison) {
+  const [trace, modele] = cadrer([comparaison.trace, comparaison.modele]);
+  return { trace, modele };
 }
 
 function commencerManche() {
@@ -97,7 +122,7 @@ function commencerManche() {
   afficherResultat(false);
   zone.recommencer();
   donnerFocus('nom');
-  if (partie.facile) montrerSilhouette(contour);
+  if (partie.mode === 'facile') montrerSilhouette(contour);
 }
 
 // Mode facile : silhouette et compte à rebours, le dessin étant bloqué.
@@ -146,16 +171,22 @@ function afficherResultat(visible) {
 }
 
 function valider() {
-  const trace = zone.lireContour();
-  const resultat = comparer(trace, departementEnCours().contour);
-  const [traceCadree, modeleCadre] = cadrer([resultat.trace, resultat.modele]);
-  const { score } = resultat;
+  const dessin = reechantillonner(zone.lireContour());
+  const comparaison = comparer(dessin, departementEnCours().contour);
+  const { trace, modele } = superposition(comparaison);
+  const { score } = comparaison;
   const verdict = choisirVerdict(VERDICTS, score);
   // Enregistré tout de suite : quitter la partie ne perd pas ce score.
-  const precedent = progression.enregistrerManche(modeEnCours(), departementEnCours().code, score);
-  partie.resultats.push({ score, trace: traceCadree, modele: modeleCadre, precedent });
+  const precedent = progression.enregistrerManche(modeCompte(), departementEnCours().code, score);
+  if (partie.mode === 'defi') {
+    const arrondi = dessin.map((point) => point.map((v) => Math.round(v * 1000) / 1000));
+    progression.enregistrerDefi(partie.numero, { score, trace: arrondi });
+  }
+  // Pas de gain affiché pour le défi : il serait incomplet après une reprise.
+  const gain = partie.mode === 'defi' ? undefined : precedent;
+  partie.resultats.push({ score, trace, modele, precedent: gain });
 
-  zone.reveler(reechantillonner(trace), traceCadree, modeleCadre);
+  zone.reveler(dessin, trace, modele);
   $('etat').textContent = `Score : ${score} / 100. ${verdict}`;
   $('verdict').textContent = verdict;
   $('resultat').dataset.niveau = niveau(score);
@@ -173,23 +204,65 @@ function valider() {
 
 function continuer() {
   if (partie.resultats.length < NB_MANCHES) commencerManche();
-  else terminerPartie();
+  else afficherFin();
 }
 
-function terminerPartie() {
+function titrePartie() {
+  if (partie.mode === 'defi') return `Défi du jour n° ${partie.numero}`;
+  return partie.mode === 'facile' ? 'Mode facile' : 'Mode classique';
+}
+
+function afficherFin() {
   const total = totaliser();
-  const record = progression.enregistrerPartie(modeEnCours(), total);
   arreterScore();
   zone.recommencer();
   $('titre-fin').textContent = choisirVerdict(VERDICTS_PARTIE, total / NB_MANCHES);
   $('total').textContent = total;
-  $('mention').textContent = partie.facile ? 'Mode facile' : 'Mode classique';
-  $('record').hidden = record === null && total === 0;
-  $('record').classList.toggle('nouveau', record === null || total > record);
-  $('record').textContent = record === null || total > record ? 'Nouveau record !' : `Record : ${record}`;
+  $('mention').textContent = titrePartie();
+  $('partager').textContent = 'Partager';
+  $('rejouer').hidden = partie.mode === 'defi';
+  $('partager').classList.toggle('principal', partie.mode === 'defi');
+  if (partie.mode === 'defi') afficherSerie();
+  else afficherRecord(total);
   $('details').replaceChildren(...partie.tirage.map(creerVignette));
   afficherEcran($('fin'));
   donnerFocus('titre-fin');
+}
+
+function afficherRecord(total) {
+  const record = progression.enregistrerPartie(partie.mode, total);
+  const battu = total > (record ?? 0);
+  $('record').classList.toggle('nouveau', battu);
+  $('record').textContent = battu ? 'Nouveau record !' : `Record : ${record ?? 0}`;
+}
+
+function afficherSerie() {
+  const { serie } = progression.lireDefi(partie.numero);
+  const jours = serie > 1 ? `${serie} jours de suite ! ` : '';
+  $('record').classList.remove('nouveau');
+  $('record').textContent = `${jours}Prochain défi dans ${tempsRestant()}`;
+}
+
+// Menu de partage sur téléphone, copie dans le presse-papiers ailleurs.
+async function partager() {
+  const titre = { defi: `défi n° ${partie.numero}`, facile: 'mode facile', classique: 'mode classique' }[partie.mode];
+  const adresse = window.location.origin + window.location.pathname;
+  const texte = texteAPartager(titre, partie.resultats.map(({ score }) => score), adresse);
+  const tactile = window.matchMedia('(pointer: coarse)').matches;
+  if (tactile && navigator.share) {
+    try {
+      await navigator.share({ text: texte });
+      return;
+    } catch (erreur) {
+      if (erreur.name === 'AbortError') return; // partage annulé par le joueur
+    }
+  }
+  try {
+    await navigator.clipboard.writeText(texte);
+    $('partager').textContent = 'Copié !';
+  } catch {
+    window.prompt('Copiez votre résultat :', texte);
+  }
 }
 
 // Résumé d'une manche : les deux contours superposés, le nom et le score.
@@ -237,6 +310,22 @@ function afficherProgression(mode) {
     segment.style.width = `${(100 * nombre) / departements.length}%`;
   }
   carte?.colorier(scores, commencee);
+  afficherDefi();
+}
+
+// Bouton du défi : à jouer, à reprendre ou terminé.
+function afficherDefi() {
+  const numero = numeroDuDefi();
+  const { resultats, serie } = progression.lireDefi(numero);
+  const fini = resultats.length === NB_MANCHES;
+  const total = resultats.reduce((somme, { score }) => somme + score, 0);
+  let texte = 'Les mêmes 5 départements pour tous';
+  if (fini) texte = `Prochain dans ${tempsRestant()}`;
+  else if (resultats.length > 0) texte = `À reprendre : ${resultats.length} sur ${NB_MANCHES}`;
+  else if (serie > 0) texte = `Série en cours : ${serie} jour${serie > 1 ? 's' : ''}`;
+  $('defi-texte').textContent = texte;
+  $('defi-etiquette').textContent = fini ? 'Score' : 'Défi';
+  $('defi-valeur').textContent = fini ? total : `n° ${numero}`;
 }
 
 function revenirAccueil() {
@@ -246,11 +335,12 @@ function revenirAccueil() {
   zone.recommencer();
   afficherProgression();
   afficherEcran($('accueil'));
-  donnerFocus('jouer');
+  donnerFocus('jouer-defi');
 }
 
-$('jouer').addEventListener('click', () => commencerPartie(false));
-$('jouer-facile').addEventListener('click', () => commencerPartie(true));
+$('jouer-defi').addEventListener('click', ouvrirDefi);
+$('jouer').addEventListener('click', () => commencerPartie('classique'));
+$('jouer-facile').addEventListener('click', () => commencerPartie('facile'));
 $('recommencer').addEventListener('click', () => {
   zone.recommencer();
   donnerFocus('nom');
@@ -258,23 +348,35 @@ $('recommencer').addEventListener('click', () => {
 $('valider').addEventListener('click', valider);
 $('suivant').addEventListener('click', continuer);
 $('quitter').addEventListener('click', () => {
-  const commencee = partie.resultats.length > 0;
-  if (!commencee || window.confirm('Quitter la partie en cours ?')) revenirAccueil();
+  // Le défi se reprend où on l'a laissé : rien à confirmer.
+  const perdue = partie.mode !== 'defi' && partie.resultats.length > 0;
+  if (!perdue || window.confirm('Quitter la partie en cours ?')) revenirAccueil();
 });
-$('rejouer').addEventListener('click', () => commencerPartie(partie.facile));
+$('rejouer').addEventListener('click', () => commencerPartie(partie.mode));
+$('partager').addEventListener('click', partager);
 $('accueil-retour').addEventListener('click', revenirAccueil);
 for (const mode of MODES) {
   $(`carte-${mode}`).addEventListener('click', () => afficherProgression(mode));
 }
 $('effacer').addEventListener('click', () => {
-  if (!window.confirm('Effacer vos records et votre carte, dans les deux modes ?')) return;
+  if (!window.confirm('Effacer vos records, votre carte et votre série de défis ?')) return;
   progression.effacer();
   afficherProgression();
-  donnerFocus('jouer');
+  donnerFocus('jouer-defi');
 });
+
+// Page laissée ouverte : le défi et le temps restant doivent suivre l'heure.
+function actualiser() {
+  if (document.hidden || departements.length === 0) return;
+  if (!$('accueil').hidden) afficherDefi();
+  if (!$('fin').hidden && partie.mode === 'defi') afficherSerie();
+}
+setInterval(actualiser, 30000);
+document.addEventListener('visibilitychange', actualiser);
 
 try {
   departements = await chargerDepartements();
+  $('jouer-defi').disabled = false;
   $('jouer').disabled = false;
   $('jouer-facile').disabled = false;
   $('chargement').textContent = '';
