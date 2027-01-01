@@ -22,6 +22,11 @@ function make(tag, text = '', attributes = {}) {
   return element;
 }
 
+// Long and short versions of a text: the style sheet shows one of them.
+function fillBoth(element, [long, short]) {
+  element.replaceChildren(make('span', long, { class: 'long' }), make('span', short, { class: 'short' }));
+}
+
 export function createPages({ progress, settings }) {
   let departments = []; // empty while loading
   let mapMode = null;   // mode whose scores are shown on the player's map
@@ -81,23 +86,24 @@ export function createPages({ progress, settings }) {
   // Texts of the challenge, on the home page and on its own page.
   function renderDaily() {
     const { number, results, streak, finished, total } = dailyState();
-    let status = null; // nothing played yet
-    let action = 'Jouer le défi';
+    // Each text has a short version, for the home page on phones.
+    let status = ['Un nouveau défi chaque jour.', `${DAILY_ROUNDS} départements à dessiner`];
+    let action = ['Jouer le défi', 'Jouer'];
     if (finished) {
-      status = `Score : ${total} / 500. Prochain défi dans ${timeLeft()}.`;
-      action = 'Voir mon résultat';
+      status = [`Score : ${total} / 500. Prochain défi dans ${timeLeft()}.`, `${total} / 500, à demain !`];
+      action = ['Voir mon résultat', 'Résultat'];
     } else if (results.length > 0) {
-      status = `À reprendre : ${plural(results.length, 'dessin')} sur ${DAILY_ROUNDS}.`;
-      action = 'Reprendre le défi';
+      status = [`À reprendre : ${plural(results.length, 'dessin')} sur ${DAILY_ROUNDS}.`,
+        `${plural(results.length, 'dessin')} sur ${DAILY_ROUNDS}`];
+      action = ['Reprendre le défi', 'Reprendre'];
     }
-    for (const page of ['home', 'daily']) {
-      $(`${page}-daily-number`).textContent = `Défi du jour n° ${number}`;
-      $(`${page}-daily-play`).textContent = action;
-    }
-    // The page of the challenge already explains the rules.
-    $('home-daily-status').textContent = status
-      ?? `Dessinez ${DAILY_ROUNDS} départements, les mêmes pour tous. Un nouveau défi chaque jour.`;
-    $('daily-daily-status').textContent = status ?? 'Un nouveau défi chaque jour.';
+    for (const page of ['home', 'daily']) $(`${page}-daily-number`).textContent = `Défi du jour n° ${number}`;
+    $('daily-daily-status').textContent = status[0];
+    $('daily-daily-play').textContent = action[0];
+    // The page of the challenge already explains the rules, the home page does not.
+    if (results.length === 0) status[0] = `Dessinez ${DAILY_ROUNDS} départements, les mêmes pour tous. ${status[0]}`;
+    fillBoth($('home-daily-status'), status);
+    fillBoth($('home-daily-play'), action);
     $('daily-streak').textContent = streak > 0 ? `Série en cours : ${plural(streak, 'jour')}` : '';
     renderDailyCards(number, results);
   }

@@ -23,27 +23,27 @@
   <link rel="preload" href="fonts/rubik-italic.woff2" as="font" type="font/woff2" crossorigin>
   <!-- On every release, increase every ?v= number below: browsers then reload all
        files together, instead of mixing old cached versions with new ones. -->
-  <link rel="stylesheet" href="style.css?v=9">
+  <link rel="stylesheet" href="style.css?v=10">
   <script type="importmap">
     {
       "imports": {
-        "./js/animation.js": "./js/animation.js?v=9",
-        "./js/art.js": "./js/art.js?v=9",
-        "./js/clock.js": "./js/clock.js?v=9",
-        "./js/map.js": "./js/map.js?v=9",
-        "./js/daily.js": "./js/daily.js?v=9",
-        "./js/dialog.js": "./js/dialog.js?v=9",
-        "./js/drawing.js": "./js/drawing.js?v=9",
-        "./js/duel.js": "./js/duel.js?v=9",
-        "./js/navigation.js": "./js/navigation.js?v=9",
-        "./js/pages.js": "./js/pages.js?v=9",
-        "./js/settings.js": "./js/settings.js?v=9",
-        "./js/route-screen.js": "./js/route-screen.js?v=9",
-        "./js/geo.js": "./js/geo.js?v=9",
-        "./js/share.js": "./js/share.js?v=9",
-        "./js/progress.js": "./js/progress.js?v=9",
-        "./js/score.js": "./js/score.js?v=9",
-        "./js/route.js": "./js/route.js?v=9"
+        "./js/animation.js": "./js/animation.js?v=10",
+        "./js/art.js": "./js/art.js?v=10",
+        "./js/clock.js": "./js/clock.js?v=10",
+        "./js/map.js": "./js/map.js?v=10",
+        "./js/daily.js": "./js/daily.js?v=10",
+        "./js/dialog.js": "./js/dialog.js?v=10",
+        "./js/drawing.js": "./js/drawing.js?v=10",
+        "./js/duel.js": "./js/duel.js?v=10",
+        "./js/navigation.js": "./js/navigation.js?v=10",
+        "./js/pages.js": "./js/pages.js?v=10",
+        "./js/settings.js": "./js/settings.js?v=10",
+        "./js/route-screen.js": "./js/route-screen.js?v=10",
+        "./js/geo.js": "./js/geo.js?v=10",
+        "./js/share.js": "./js/share.js?v=10",
+        "./js/progress.js": "./js/progress.js?v=10",
+        "./js/score.js": "./js/score.js?v=10",
+        "./js/route.js": "./js/route.js?v=10"
       }
     }
   </script>
@@ -56,7 +56,7 @@
       }
     }, true);
   </script>
-  <script type="module" src="js/game.js?v=9"></script>
+  <script type="module" src="js/game.js?v=10"></script>
 </head>
 <body data-screen="page-home">
   <header class="topbar">
@@ -85,8 +85,8 @@
         <div class="daily-card">
           <p id="home-daily-number" class="chip">Défi du jour</p>
           <h2 tabindex="-1">La France de mémoire</h2>
-          <p id="home-daily-status" class="lead">Dessinez 5 départements, les mêmes pour tous. Un nouveau défi chaque jour.</p>
-          <button id="home-daily-play" class="primary play" type="button" data-play disabled>Jouer le défi</button>
+          <p id="home-daily-status" class="lead"><span class="long">Dessinez 5 départements, les mêmes pour tous. Un nouveau défi chaque jour.</span><span class="short">5 départements à dessiner</span></p>
+          <button id="home-daily-play" class="primary play" type="button" data-play disabled><span class="long">Jouer le défi</span><span class="short">Jouer</span></button>
         </div>
         <svg id="hero-map" class="map" viewBox="0 0 1160 996" role="img" aria-label="Carte en relief des départements français"></svg>
       </div>
