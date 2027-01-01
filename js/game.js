@@ -166,17 +166,18 @@ const gameUrl = () => window.location.origin + window.location.pathname;
 const duelUrl = (link) => `${gameUrl()}#duel=${link}`;
 const departmentsFor = (picks) => picks.map((code) => departments.find((d) => d.code === code));
 
-function pickDuel(kind) {
-  const { rounds, steps } = DUEL_MODES[kind];
-  if (kind === 'route') return pickRoutes(departments, steps);
-  return pickRandom(codes(), rounds);
+function pickDuel(kind, { steps }) {
+  const { rounds } = DUEL_MODES[kind];
+  if (kind !== 'route') return pickRandom(codes(), rounds);
+  // Each route has one more department to cross.
+  return pickRoutes(departments, Array.from({ length: rounds }, (_, i) => steps + i));
 }
 
 function startDuel(nickname) {
   duelStore.saveNickname(nickname);
   const kind = receivedDuel?.mode ?? settings.get('duel').mode;
   const values = receivedDuel?.settings ?? settings.get(`duel-${kind}`);
-  const picks = receivedDuel?.picks ?? pickDuel(kind);
+  const picks = receivedDuel?.picks ?? pickDuel(kind, values);
   game = {
     mode: 'duel',
     kind,

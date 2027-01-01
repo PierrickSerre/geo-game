@@ -25,7 +25,7 @@ const tom = player('Tom', [60, 60, 60, 60, 60]);
 const draw = { mode: 'draw', settings: baseSettings('duel-draw'), picks };
 const route = {
   mode: 'route',
-  settings: { borders: 0, spare: 8, seconds: 90 },
+  settings: { steps: 6, borders: 0, spare: 8, seconds: 90 },
   picks: [['29', '35'], ['06', '69'], ['59', '31']],
   players: [
     { nickname: 'Léa', rounds: [{ score: 0, codes: ['56'] }, { score: 9, codes: [] }, { score: 3, codes: ['62', '80', '2A'] }] },
@@ -81,6 +81,7 @@ test('a round without any drawing, when time was up', () => {
 test('impossible rules or routes are rejected', () => {
   const rejects = (duel) => assert.equal(decodeDuel(encodeDuel(duel, codes), codes), null);
   rejects({ ...route, settings: { ...route.settings, spare: 3 } });
+  rejects({ ...route, settings: { ...route.settings, steps: 5 } });
   rejects({ ...route, picks: [['29', '29'], ['06', '69'], ['59', '31']] });
   rejects({ ...route, picks: [['29', '2A'], ['06', '69'], ['59', '31']] });
   rejects({ ...mystery, picks: ['69', '69', '95'] });

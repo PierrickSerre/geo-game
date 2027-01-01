@@ -2,8 +2,7 @@
 // a longer one; unused tries carry over.
 
 const HINT_COST = 2;
-const MIN_STEPS = 2; // departments to cross on the first route
-const MAX_STEPS = 8;
+const MAX_STEPS = 8; // departments to cross: beyond, there are too few possible routes
 // Too small to be a visible start or end on the map.
 const INNER_PARIS = ['75', '92', '93', '94'];
 
@@ -85,8 +84,9 @@ export function pickRoutes(departments, lengths, random = Math.random) {
 }
 
 // A run. The state can be read directly; only the methods change it. spare: tries given at the start,
-// on top of the strict minimum. route: [start, end] to play that one only, in a duel.
-export function createRun(departments, { spare = 4, route = null, random = Math.random } = {}) {
+// on top of the strict minimum. steps: departments to cross on the first route. route: [start, end] to
+// play that one only, in a duel.
+export function createRun(departments, { spare = 4, steps = 2, route = null, random = Math.random } = {}) {
   const neighbors = findNeighbors(departments);
   const pick = createPicker(departments, neighbors, random);
 
@@ -103,8 +103,8 @@ export function createRun(departments, { spare = 4, route = null, random = Math.
 
     // Picks the next route, and gives the tries it requires.
     next() {
-      const steps = Math.min(MIN_STEPS + Math.floor(run.completed / 2), MAX_STEPS);
-      [run.start, run.end] = route ?? pick(steps, [run.start, run.end]);
+      const length = Math.min(steps + Math.floor(run.completed / 2), MAX_STEPS);
+      [run.start, run.end] = route ?? pick(length, [run.start, run.end]);
       run.minimum = shortestPath(neighbors, run.start, run.end).length - 2;
       run.tries += run.minimum;
       run.spent = 0;

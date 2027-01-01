@@ -25,7 +25,6 @@ export const DUEL_MODES = {
   route: {
     name: 'Trajet',
     rounds: 3,
-    steps: [3, 5, 7], // departments to cross, at best
     lowest: true,
     rule: 'Le moins de départements en trop gagne.',
     start: 'Jouez 3 trajets, puis envoyez le lien : votre ami aura les mêmes.',

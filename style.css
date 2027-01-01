@@ -1001,12 +1001,8 @@ a.card:hover .thumb {
     height: 19dvh;
   }
 
-  /* Everything above the play button, without scrolling on most phones. */
-  #page-duel .art {
-    height: 13vh;
-    height: 13dvh;
-  }
-
+  /* The rules, the nickname and the play button matter more than the illustration. */
+  #page-duel .art,
   #page-duel .chip {
     display: none;
   }
@@ -1050,9 +1046,9 @@ a.card:hover .thumb {
   }
 
   .choices span {
-    min-width: 2.6rem;
-    padding: 0 0.5rem;
-    font-size: 0.85rem;
+    min-width: 2.5rem;
+    padding: 0 0.4rem;
+    font-size: 0.8rem;
   }
 }
 

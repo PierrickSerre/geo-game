@@ -17,7 +17,8 @@ from one to another. The game itself is in French.
   ones and sees what you did after each round. The best drawings win, or the fewest extra departments
   (route) or guesses (mystery). The settings chosen apply to both players.
 - **Route**: name the departments to cross to link two of them. Each completed route leads to a longer
-  one, and the tries you save carry over. Settings: hidden borders, spare tries, time limit.
+  one, and the tries you save carry over. Settings: distance, hidden borders, spare
+  tries, time limit.
 - **Mystery**: find the hidden department. Each guess gives its distance and the direction to follow. One
   mystery a day for everyone, and as many random ones as you like. Settings: hidden borders, no
   direction, number of tries.

@@ -70,6 +70,17 @@ test('uncounted tries and wrong tries', () => {
   assert.equal(run.missing().length, run.minimum);
 });
 
+test('the distance is a setting: length of the first routes, up to the same limit', () => {
+  for (const steps of [4, 6]) {
+    const run = createRun(departments, { steps, random: seeded(5) });
+    for (let n = 0; n < 12; n++) {
+      assert.equal(run.minimum, Math.min(steps + Math.floor(n / 2), 8));
+      for (const code of run.missing()) run.guess(code);
+      run.next();
+    }
+  }
+});
+
 test('the spare tries are a setting, and a run can end before they run out', () => {
   for (const spare of [2, 8]) {
     const run = createRun(departments, { spare, random: seeded(4) });
@@ -91,8 +102,8 @@ test('the hint costs two tries and prevents a perfect route', () => {
 
 test('routes of a duel: the lengths asked for, never the same end twice', () => {
   for (let seed = 1; seed <= 20; seed++) {
-    const routes = pickRoutes(departments, [3, 5, 7], seeded(seed));
-    assert.deepEqual(routes.map(([a, b]) => shortestPath(neighbors, a, b).length - 2), [3, 5, 7]);
+    const routes = pickRoutes(departments, [6, 7, 8], seeded(seed));
+    assert.deepEqual(routes.map(([a, b]) => shortestPath(neighbors, a, b).length - 2), [6, 7, 8]);
     assert.equal(new Set(routes.flat()).size, 6);
   }
 });

@@ -17,7 +17,7 @@ export function createRouteScreen(app) {
   const names = new Map(departments.map(({ code, name }) => [code, name]));
   const clock = createClock($('route-clock'));
   let franceMap = null; // drawn on the first run
-  let settings = null;  // { borders, spare, seconds }
+  let settings = null;  // { steps, borders, spare, seconds }
   let run = null;
   let record = 0;   // before this run
   // Round of a duel, or null: { pick, settings, title, next, started, rival, onEnd, onNext }. rival:
@@ -46,7 +46,7 @@ export function createRouteScreen(app) {
 
   function start(newSettings) {
     settings = newSettings;
-    run = createRun(departments, { spare: settings.spare, route: duel?.pick });
+    run = createRun(departments, { spare: settings.spare, steps: settings.steps, route: duel?.pick });
     record = app.getRecord();
     app.showScreen($('route'));
     franceMap ??= drawRouteMap($('route-map'), departments);
