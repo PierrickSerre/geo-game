@@ -16,6 +16,7 @@ export function creerZoneDessin(canvas, surChangement = () => {}) {
   const style = getComputedStyle(canvas);
   let points = [];
   let modele = null;   // contour affiché sous le tracé, ou null
+  let adverse = null;  // dessin de l'adversaire en duel, ou null
   let avanceModele = 1; // part du modèle déjà dessinée, de 0 à 1
   let etat = 'vide';
   let pointeur = null; // identifiant du doigt ou de la souris en train de dessiner
@@ -37,6 +38,7 @@ export function creerZoneDessin(canvas, surChangement = () => {}) {
       const visible = modele.slice(0, Math.ceil(modele.length * avanceModele));
       tracer(visible, '--modele', avanceModele === 1);
     }
+    if (adverse && avanceModele === 1) tracer(adverse, '--adverse', true);
     if (points.length > 0) tracer(points, '--trace', etat === 'termine');
     if (etat === 'en-cours') marquerDepart();
   }
@@ -143,6 +145,7 @@ export function creerZoneDessin(canvas, surChangement = () => {}) {
     pointeur = null;
     points = [];
     modele = null;
+    adverse = null;
     changerEtat('vide');
   }
 
@@ -161,9 +164,11 @@ export function creerZoneDessin(canvas, surChangement = () => {}) {
     },
     // Fait glisser le tracé de sa position d'origine vers sa position recadrée,
     // puis dessine le vrai contour. Coordonnées entre 0 et 1 ; depart et trace
-    // ont le même nombre de points. recommencer() efface tout.
-    reveler(depart, trace, vraiContour) {
+    // ont le même nombre de points. En duel, le dessin de l'adversaire apparaît
+    // à la fin. recommencer() efface tout.
+    reveler(depart, trace, vraiContour, traceAdverse = null) {
       points = depart;
+      adverse = traceAdverse;
       modele = vraiContour;
       avanceModele = 0;
       interrompre = animer(DUREE_RECADRAGE, (t) => {

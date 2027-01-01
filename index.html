@@ -24,17 +24,18 @@
   <!-- À chaque mise en ligne, augmenter partout le numéro ?v= ci-dessous : les
        navigateurs rechargent alors tous les fichiers ensemble, au lieu de
        mélanger d'anciennes versions en cache avec les nouvelles. -->
-  <link rel="stylesheet" href="style.css?v=6">
+  <link rel="stylesheet" href="style.css?v=7">
   <script type="importmap">
     {
       "imports": {
-        "./js/animation.js": "./js/animation.js?v=6",
-        "./js/carte.js": "./js/carte.js?v=6",
-        "./js/defi.js": "./js/defi.js?v=6",
-        "./js/dessin.js": "./js/dessin.js?v=6",
-        "./js/geo.js": "./js/geo.js?v=6",
-        "./js/progression.js": "./js/progression.js?v=6",
-        "./js/score.js": "./js/score.js?v=6"
+        "./js/animation.js": "./js/animation.js?v=7",
+        "./js/carte.js": "./js/carte.js?v=7",
+        "./js/defi.js": "./js/defi.js?v=7",
+        "./js/dessin.js": "./js/dessin.js?v=7",
+        "./js/duel.js": "./js/duel.js?v=7",
+        "./js/geo.js": "./js/geo.js?v=7",
+        "./js/progression.js": "./js/progression.js?v=7",
+        "./js/score.js": "./js/score.js?v=7"
       }
     }
   </script>
@@ -47,14 +48,14 @@
       }
     }, true);
   </script>
-  <script type="module" src="js/jeu.js?v=6"></script>
+  <script type="module" src="js/jeu.js?v=7"></script>
 </head>
 <body data-ecran="accueil">
   <header class="barre">
     <h1 class="logo"><img src="icone.svg" alt="" width="36" height="36"><span>Geografix</span></h1>
     <div id="tableau" class="tableau" hidden>
       <ol id="pastilles" class="pastilles" aria-label="Scores de la partie"></ol>
-      <p class="points"><span id="points">0</span> pts</p>
+      <p class="points"><span id="points">0</span><span id="unite"> pts</span></p>
       <button id="quitter" class="discret" type="button" aria-label="Quitter la partie">
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>
       </button>
@@ -70,6 +71,10 @@
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5h14a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2zM3 10h18M8 2v5M16 2v5M9 15.5l2 2 4-4"/></svg>
           <span><strong>Défi du jour</strong> <span id="defi-texte">Les mêmes 5 départements pour tous</span></span>
           <span class="record-mode"><span id="defi-etiquette">Défi</span> <b id="defi-valeur"></b></span>
+        </button>
+        <button id="jouer-duel" class="mode duel" type="button" disabled>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4l11 11M20 4L9 15M4 4v4M4 4h4M20 4v4M20 4h-4M13 17l4-4M11 17l-4-4M16 16l4 4M8 16l-4 4"/></svg>
+          <span><strong>Duel</strong> <span>Défiez un ami par lien</span></span>
         </button>
         <div class="duo">
           <button id="jouer" class="mode" type="button" disabled>
@@ -110,6 +115,18 @@
       </div>
     </section>
 
+    <section id="duel" hidden>
+      <form id="formulaire-duel" class="formulaire">
+        <p class="progression">Duel</p>
+        <h2 id="duel-titre" tabindex="-1"></h2>
+        <p id="duel-texte" class="regle"></p>
+        <label for="pseudo">Votre pseudo</label>
+        <input id="pseudo" type="text" maxlength="12" required pattern=".*\S.*" title="Entrez un pseudo" autocomplete="nickname" autocapitalize="words" spellcheck="false" enterkeyhint="go">
+        <button id="duel-jouer" class="principal" type="submit"></button>
+        <button id="duel-annuler" class="lien" type="button">Retour à l'accueil</button>
+      </form>
+    </section>
+
     <section id="manche" hidden>
       <div class="infos">
         <p id="progression" class="progression"></p>
@@ -129,8 +146,9 @@
         <canvas id="dessin" role="img" aria-label="Zone de dessin"></canvas>
         <p id="compte" class="compte" aria-hidden="true" hidden></p>
         <p id="legende" class="legende" hidden>
-          <span class="cle-trace">Votre tracé</span>
+          <span id="legende-trace" class="cle-trace">Votre tracé</span>
           <span class="cle-modele">Vrai contour</span>
+          <span id="legende-adverse" class="cle-adverse" hidden></span>
         </p>
       </div>
       <div class="actions">
@@ -143,7 +161,8 @@
     <section id="fin" hidden>
       <p id="mention" class="progression"></p>
       <h2 id="titre-fin" tabindex="-1"></h2>
-      <p class="total"><span id="total">0</span><small>/ 500</small></p>
+      <ol id="score-duel" class="score-duel" hidden></ol>
+      <p id="bloc-total" class="total"><span id="total">0</span><small>/ 500</small></p>
       <p id="record" class="record"></p>
       <ol id="details" class="details"></ol>
       <div class="actions">
