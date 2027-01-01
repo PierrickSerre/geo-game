@@ -1,5 +1,7 @@
 // Route mode screen: map, department input and end of the run.
+import { shake, slideIn } from './animation.js';
 import { createClock } from './clock.js';
+import { celebrate } from './confetti.js';
 import { createDepartmentField, focusFirst } from './department-field.js';
 import { drawRouteMap } from './map.js';
 import { showRival } from './rival.js';
@@ -67,6 +69,7 @@ export function createRouteScreen(app) {
       name.textContent = names.get(element);
       return name;
     }));
+    slideIn($('route-title'));
     announce(`Par où passer ? ${minimum} départements au minimum.`);
     franceMap.prepare(start, end);
     $('route-map').classList.toggle('no-borders', !settings.borders);
@@ -83,6 +86,7 @@ export function createRouteScreen(app) {
 
   function refuse(message) {
     playSound('refused');
+    shake($('route-form'));
     announce(message);
   }
 
@@ -189,7 +193,10 @@ export function createRouteScreen(app) {
     missing.forEach((code) => franceMap.mark(code, duel ? 'hint' : 'missed'));
     franceMap.drawRoute(run.bestRoute());
     const beaten = !duel && ranked && completed > record;
-    playSound(beaten ? 'record' : 'fail', AFTER_GUESS);
+    // Any first run would be a record: nothing to celebrate yet.
+    const celebrated = beaten && record > 0;
+    playSound(celebrated ? 'record' : 'fail', AFTER_GUESS);
+    if (celebrated) celebrate(departments);
     if (duel) {
       endDuelRound(reason, missing);
       return;
@@ -197,7 +204,8 @@ export function createRouteScreen(app) {
     $('route-title').textContent = completed > 0
       ? `${plural(completed, 'trajet')} d'affilée` : reason;
     announce(`${completed > 0 ? `${reason} ` : ''}Il manquait : ${toList(missing)}.`);
-    $('route-record').textContent = beaten ? 'Nouveau record !' : `Record : ${plural(record, 'trajet')}`;
+    $('route-record').textContent = `Record : ${plural(record, 'trajet')}`;
+    if (beaten) $('route-record').textContent = record > 0 ? 'Nouveau record !' : 'Premier record !';
     if (!ranked) $('route-record').textContent = 'Partie libre : ne compte pas pour le record.';
     $('route-record').classList.toggle('new', beaten);
     $('route-share').textContent = 'Partager';

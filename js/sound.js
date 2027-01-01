@@ -69,7 +69,8 @@ let context = null;
 let output = null;
 let touched = false; // browsers refuse any sound before a first gesture
 
-// Notes going up with a score shown over the given duration (in seconds), then its level.
+// Notes going up with a score (from 0 to 100) shown over the given duration (in seconds), then the
+// sound of its level or of the result of the game.
 export function scoreNotes(score, duration, level) {
   const notes = [];
   for (let at = 0; at < duration - TICK_GAP && score > 0; at += TICK_GAP) {

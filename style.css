@@ -2570,6 +2570,99 @@ button.link {
   }
 }
 
+/* Entrances. The keyframes only say where things come from: nothing remains afterwards. */
+
+@keyframes fade-in {
+  from { opacity: 0; }
+}
+
+@keyframes rise-in {
+  from { opacity: 0; transform: translateY(1rem); }
+}
+
+@keyframes zoom-in {
+  from { opacity: 0; transform: scale(0.94); }
+}
+
+@keyframes pop-in {
+  from { opacity: 0; transform: scale(0.6); }
+  60% { opacity: 1; transform: scale(1.08); }
+}
+
+/* A game: no movement, the player may already be drawing. */
+#round,
+.map-screen,
+#end {
+  animation: fade-in 0.25s ease-out;
+}
+
+.page-main,
+.daily-card {
+  animation: rise-in 0.35s ease-out;
+}
+
+.page .art {
+  animation: zoom-in 0.45s ease-out;
+}
+
+.cards li {
+  animation: rise-in 0.4s ease-out backwards;
+}
+
+.cards li:nth-child(1) { animation-delay: 0.06s; }
+.cards li:nth-child(2) { animation-delay: 0.12s; }
+.cards li:nth-child(3) { animation-delay: 0.18s; }
+.cards li:nth-child(4) { animation-delay: 0.24s; }
+
+/* Result of a round, and last answer. */
+.result,
+.route-end,
+#next,
+#route-next,
+#mystery-next {
+  animation: rise-in 0.3s ease-out;
+}
+
+.dots .latest,
+.named:not(.rival) li:first-child {
+  animation: pop-in 0.35s ease-out;
+}
+
+/* End of a game just finished: the cards while the total counts up, then the title and the record. The
+   delays follow TOTAL_DURATION in game.js. */
+.fresh .details li {
+  animation: rise-in 0.4s ease-out backwards;
+  animation-delay: calc(0.15s + 0.11s * var(--i));
+}
+
+#end.fresh h2,
+.fresh .record {
+  animation: pop-in 0.45s ease-out 1.1s backwards;
+}
+
+.fresh .record {
+  animation-delay: 1.3s;
+}
+
+/* The winner is only known at the end. */
+@keyframes win {
+  from { color: var(--text-soft); transform: none; }
+  50% { transform: scale(1.15); }
+}
+
+.fresh .winner strong {
+  animation: win 0.5s ease-out 1.1s backwards;
+}
+
+.confetti {
+  position: fixed;
+  inset: 0;
+  z-index: 4;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+
 @media (prefers-reduced-motion: reduce) {
   * {
     animation: none !important;

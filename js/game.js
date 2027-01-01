@@ -1,7 +1,8 @@
 // Entry point: flow of a drawing game (rounds, final result), and links between pages and games.
-import { animate, easeOut, prefersReducedMotion } from './animation.js';
+import { animate, easeOut, prefersReducedMotion, slideIn } from './animation.js';
 import { overlay, thumbnail } from './art.js';
 import { createClock } from './clock.js';
+import { celebrate, stopCelebration } from './confetti.js';
 import { dailyNumber, pickDaily, shareText, timeLeft } from './daily.js';
 import { ask } from './dialog.js';
 import { createDrawingArea } from './drawing.js';
@@ -26,6 +27,8 @@ import { listenToPlayer, playScore, playSound } from './sound.js';
 const ROUND_COUNT = 5; // daily challenge
 const MYSTERY_SEED = 1000; // another series of picks than the daily challenge
 const SCORE_DURATION = 1500; // score count-up, in milliseconds
+const TOTAL_DURATION = 1100; // same at the end of a game (see .fresh in style.css)
+const GREAT_AVERAGE = 75; // celebrated in the daily challenge, which has no record
 
 const MESSAGES = {
   'empty': "Dessinez le contour d'un seul trait.",
@@ -107,6 +110,7 @@ const gameTotal = () => game.results.reduce((sum, { score }) => sum + score, 0);
 const onMap = () => game.mode === 'duel' && game.kind !== 'draw';
 
 function showScreen(screen) {
+  stopCelebration();
   for (const e of screens) e.hidden = e !== screen;
   document.body.dataset.screen = screen.id; // the layout depends on it
   $('scoreboard').hidden = ![$('round'), $('route'), $('mystery')].includes(screen);
@@ -221,6 +225,7 @@ function startMapRound() {
     onEnd(result) {
       game.results.push({ ...result, rival: rivalRound });
       renderDots();
+      markLastDot();
       if (!rivalRound) return null;
       renderTotals();
       return {
@@ -342,6 +347,7 @@ function startRound() {
   renderScoreboard();
   toggleResult(false);
   board.reset();
+  slideIn($('name').parentElement);
   setFocus('name');
   if (game.preview) showPreview(outline);
   else clock.start(game.seconds, timeUp);
@@ -371,6 +377,11 @@ function showPreview(outline) {
 function renderScoreboard() {
   renderDots();
   renderTotals();
+}
+
+// The round just finished stands out.
+function markLastDot() {
+  $('dots').children[game.results.length - 1].classList.add('latest');
 }
 
 const levelOf = (score) => (onMap() ? roundLevel(game.kind, score, game.settings) : level(score));
@@ -469,6 +480,7 @@ function showResult(result, verdict) {
     stopSound();
   };
   renderScoreboard();
+  markLastDot();
   $('next').textContent =
     game.results.length < game.picks.length ? 'Département suivant' : 'Voir le résultat';
   toggleResult(true);
@@ -478,9 +490,33 @@ function showResult(result, verdict) {
 function advance() {
   if (game.results.length === game.picks.length) {
     showEnd();
-    playSound(game.outcome);
+    playEnd();
   } else if (onMap()) startMapRound();
   else startRound();
+}
+
+// Entrance of the result of a game just finished: the totals count up, then the title and the record
+// appear. The style sheet does the rest, with the class "fresh".
+function playEnd() {
+  const duel = game.mode === 'duel';
+  const numbers = (duel && game.opponent ? [...document.querySelectorAll('#score-duel strong')] : [$('total')])
+    .map((element) => element.firstChild)
+    .map((text) => ({ text, value: Number(text.data) }));
+  // The lowest total may win a duel: its notes do not depend on it.
+  const height = duel ? 60 : gameTotal() / game.picks.length;
+  const celebrated = ['record', 'victory'].includes(game.outcome);
+  const duration = prefersReducedMotion() ? 0 : TOTAL_DURATION;
+  const stopSound = playScore(height, duration / 1000, game.outcome);
+  $('end').classList.add('fresh');
+  for (const { text } of numbers) text.data = 0; // before the first frame
+  const stopCounting = animate(TOTAL_DURATION, (t) => {
+    for (const { text, value } of numbers) text.data = Math.round(value * easeOut(t));
+    if (t === 1 && celebrated) celebrate(departments);
+  });
+  stopScore = () => {
+    stopCounting();
+    stopSound();
+  };
 }
 
 function gameTitle() {
@@ -495,6 +531,8 @@ function gameTitle() {
 function showEnd() {
   const total = gameTotal();
   game.outcome = 'end';
+  if (game.mode === 'daily' && total / game.picks.length >= GREAT_AVERAGE) game.outcome = 'victory';
+  $('end').classList.remove('fresh');
   stopScore();
   board.reset();
   $('end-title').textContent = pickVerdict(GAME_VERDICTS, total / game.picks.length);
@@ -532,10 +570,13 @@ function showRecord(total) {
     return;
   }
   const record = progress.saveGame(countedMode(), total);
+  const first = record === null;
   const beaten = total > (record ?? 0);
-  if (beaten) game.outcome = 'record';
+  // Any first game would be a record: nothing to celebrate yet.
+  if (beaten && !first) game.outcome = 'record';
   $('record').classList.toggle('new', beaten);
-  $('record').textContent = beaten ? 'Nouveau record !' : `Record : ${record ?? 0}`;
+  $('record').textContent = `Record : ${record ?? 0}`;
+  if (beaten) $('record').textContent = first ? 'Premier record !' : 'Nouveau record !';
 }
 
 function showStreak() {
@@ -567,6 +608,7 @@ async function shareGame() {
 function createCard(pick, i) {
   const { score, trace, model, previous, rival, codes: named } = game.results[i];
   const element = document.createElement('li');
+  element.style.setProperty('--i', i); // they arrive one after the other
   element.innerHTML = `
     ${thumbnail({ trace, model, rival: rival?.trace })}
     <span class="plate"></span>

@@ -1,4 +1,6 @@
 // Mystery mode screen: map, department input and result.
+import { shake, slideIn } from './animation.js';
+import { celebrate } from './confetti.js';
 import { timeLeft } from './daily.js';
 import { createDepartmentField, focusFirst } from './department-field.js';
 import { drawRouteMap } from './map.js';
@@ -75,6 +77,7 @@ export function createMysteryScreen(app) {
     $('mystery-next').textContent = duel ? duel.next : 'Mystère suivant';
     showRival(franceMap, $('mystery-rival'), names, null);
     $('mystery-title').textContent = 'Quel département ?';
+    slideIn($('mystery-title'));
     announce(settings.arrows
       ? 'Proposez un nom : vous aurez la distance et la direction.'
       : 'Proposez un nom : vous aurez la distance.');
@@ -92,6 +95,7 @@ export function createMysteryScreen(app) {
 
   function refuse(message) {
     playSound('refused');
+    shake($('mystery-form'));
     announce(message);
   }
 
@@ -165,10 +169,15 @@ export function createMysteryScreen(app) {
   function playResult({ state }) {
     if (game.isFound()) {
       playSound(game.guesses.length === 1 ? 'perfect' : 'success');
+      if (number !== null) celebrate(departments); // once a day at most
       return;
     }
     playSound(state);
-    if (game.isLost()) playSound(isRecord() ? 'record' : 'fail', AFTER_GUESS);
+    if (!game.isLost()) return;
+    // Any first run would be a record: nothing to celebrate yet.
+    const celebrated = isRecord() && record > 0;
+    playSound(celebrated ? 'record' : 'fail', AFTER_GUESS);
+    if (celebrated) celebrate(departments);
   }
 
   // Shows the answer and the result.
@@ -212,7 +221,7 @@ export function createMysteryScreen(app) {
     const ranked = isRanked('mystery', settings);
     const beaten = isRecord();
     let text = `${plural(completed, 'mystère')} d'affilée. Record : ${Math.max(record, completed)}`;
-    if (beaten) text = `Nouveau record : ${plural(completed, 'mystère')} d'affilée !`;
+    if (beaten) text = `${record > 0 ? 'Nouveau' : 'Premier'} record : ${plural(completed, 'mystère')} d'affilée !`;
     if (!ranked) text = `${plural(completed, 'mystère')} d'affilée, hors record.`;
     $('mystery-record').textContent = text;
     $('mystery-record').classList.toggle('new', beaten);

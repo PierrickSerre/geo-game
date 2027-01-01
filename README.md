@@ -63,6 +63,7 @@ perl -pi -e 's/\?v=(\d+)/"?v=".($1+1)/ge' index.html
 | `js/settings-form.js` | Rows of settings, on the pages and in the preferences |
 | `js/preferences.js` | Preferences window: sound, vibrations, animations |
 | `js/sound.js` | Sounds, made by the browser without any file |
+| `js/confetti.js` | Celebration of a record or a victory |
 | `js/clock.js` | Time limit |
 | `js/dialog.js` | Confirmation window |
 | `js/art.js` | Overlaid outlines: round summaries and illustrations |

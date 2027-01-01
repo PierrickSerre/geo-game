@@ -27,5 +27,23 @@ export function animate(duration, onFrame) {
   return () => cancelAnimationFrame(frame);
 }
 
+// Makes a new content noticed: it slides into place, from the left so as not to widen the page.
+export function slideIn(element) {
+  if (prefersReducedMotion()) return;
+  element.animate(
+    [{ opacity: 0, transform: 'translateX(-1.5rem)' }, { opacity: 1, transform: 'none' }],
+    { duration: 320, easing: 'cubic-bezier(.2, .8, .3, 1)' },
+  );
+}
+
+// "No": for an answer that cannot be accepted.
+export function shake(element) {
+  if (prefersReducedMotion()) return;
+  element.animate(
+    [0, -7, 6, -4, 2, 0].map((x) => ({ transform: `translateX(${x}px)` })),
+    { duration: 320, easing: 'ease-out' },
+  );
+}
+
 // Fast start, soft landing.
 export const easeOut = (t) => 1 - (1 - t) ** 3;
