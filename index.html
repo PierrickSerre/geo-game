@@ -19,42 +19,46 @@
   <meta name="twitter:card" content="summary_large_image">
   <meta name="theme-color" content="#072238">
   <link rel="icon" type="image/svg+xml" href="icon.svg">
+  <link rel="apple-touch-icon" href="icons/apple-180.png">
+  <link rel="manifest" href="manifest.webmanifest">
   <link rel="preload" href="fonts/rubik.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="preload" href="fonts/rubik-italic.woff2" as="font" type="font/woff2" crossorigin>
   <!-- On every release, increase every ?v= number below: browsers then reload all
        files together, instead of mixing old cached versions with new ones. -->
-  <link rel="stylesheet" href="style.css?v=13">
+  <link rel="stylesheet" href="style.css?v=14">
   <script type="importmap">
     {
       "imports": {
-        "./js/animation.js": "./js/animation.js?v=13",
-        "./js/art.js": "./js/art.js?v=13",
-        "./js/clock.js": "./js/clock.js?v=13",
-        "./js/map.js": "./js/map.js?v=13",
-        "./js/mystery.js": "./js/mystery.js?v=13",
-        "./js/mystery-screen.js": "./js/mystery-screen.js?v=13",
-        "./js/confetti.js": "./js/confetti.js?v=13",
-        "./js/daily.js": "./js/daily.js?v=13",
-        "./js/department-field.js": "./js/department-field.js?v=13",
-        "./js/dialog.js": "./js/dialog.js?v=13",
-        "./js/drawing.js": "./js/drawing.js?v=13",
-        "./js/duel.js": "./js/duel.js?v=13",
-        "./js/navigation.js": "./js/navigation.js?v=13",
-        "./js/pages.js": "./js/pages.js?v=13",
-        "./js/preferences.js": "./js/preferences.js?v=13",
-        "./js/settings.js": "./js/settings.js?v=13",
-        "./js/settings-form.js": "./js/settings-form.js?v=13",
-        "./js/sound.js": "./js/sound.js?v=13",
-        "./js/rival.js": "./js/rival.js?v=13",
-        "./js/route-screen.js": "./js/route-screen.js?v=13",
-        "./js/geo.js": "./js/geo.js?v=13",
-        "./js/share.js": "./js/share.js?v=13",
-        "./js/profile.js": "./js/profile.js?v=13",
-        "./js/profile-page.js": "./js/profile-page.js?v=13",
-        "./js/reward.js": "./js/reward.js?v=13",
-        "./js/progress.js": "./js/progress.js?v=13",
-        "./js/score.js": "./js/score.js?v=13",
-        "./js/route.js": "./js/route.js?v=13"
+        "./js/animation.js": "./js/animation.js?v=14",
+        "./js/art.js": "./js/art.js?v=14",
+        "./js/clock.js": "./js/clock.js?v=14",
+        "./js/map.js": "./js/map.js?v=14",
+        "./js/mystery.js": "./js/mystery.js?v=14",
+        "./js/mystery-screen.js": "./js/mystery-screen.js?v=14",
+        "./js/confetti.js": "./js/confetti.js?v=14",
+        "./js/daily.js": "./js/daily.js?v=14",
+        "./js/department-field.js": "./js/department-field.js?v=14",
+        "./js/dialog.js": "./js/dialog.js?v=14",
+        "./js/drawing.js": "./js/drawing.js?v=14",
+        "./js/duel.js": "./js/duel.js?v=14",
+        "./js/navigation.js": "./js/navigation.js?v=14",
+        "./js/pages.js": "./js/pages.js?v=14",
+        "./js/preferences.js": "./js/preferences.js?v=14",
+        "./js/settings.js": "./js/settings.js?v=14",
+        "./js/settings-form.js": "./js/settings-form.js?v=14",
+        "./js/sound.js": "./js/sound.js?v=14",
+        "./js/rival.js": "./js/rival.js?v=14",
+        "./js/route-screen.js": "./js/route-screen.js?v=14",
+        "./js/geo.js": "./js/geo.js?v=14",
+        "./js/share.js": "./js/share.js?v=14",
+        "./js/profile.js": "./js/profile.js?v=14",
+        "./js/profile-page.js": "./js/profile-page.js?v=14",
+        "./js/reward.js": "./js/reward.js?v=14",
+        "./js/tutorial.js": "./js/tutorial.js?v=14",
+        "./js/install.js": "./js/install.js?v=14",
+        "./js/progress.js": "./js/progress.js?v=14",
+        "./js/score.js": "./js/score.js?v=14",
+        "./js/route.js": "./js/route.js?v=14"
       }
     }
   </script>
@@ -67,7 +71,7 @@
       }
     }, true);
   </script>
-  <script type="module" src="js/game.js?v=13"></script>
+  <script type="module" src="js/game.js?v=14"></script>
 </head>
 <body data-screen="page-home">
   <header class="topbar">
@@ -126,6 +130,11 @@
           <span class="card-text"><strong>Duel</strong> <span>Défiez un ami par lien</span></span>
         </a></li>
       </ul>
+      <div id="install" class="install" hidden>
+        <img src="icon.svg" alt="" width="44" height="44">
+        <p><strong>Installer Geografix</strong> <span id="install-text">En plein écran, et jouable sans connexion.</span></p>
+        <button id="install-button" type="button">Installer</button>
+      </div>
     </section>
 
     <section id="page-draw" class="page" hidden>
@@ -135,7 +144,10 @@
           <a href="#/route">Trajet</a>
           <a href="#/mystery">Mystère</a>
         </nav>
-        <h2 tabindex="-1">Dessin</h2>
+        <div class="title">
+          <h2 tabindex="-1">Dessin</h2>
+          <button class="help" type="button" aria-label="Comment jouer ?" title="Comment jouer ?" data-help="draw" data-play disabled>?</button>
+        </div>
         <p class="lead">Un seul trait par département. Seule la forme est notée, pas la taille : gardez juste le nord en haut.</p>
         <form id="settings-draw" class="settings" aria-label="Réglages"></form>
         <p id="record-draw" class="record-line" role="status"></p>
@@ -151,7 +163,10 @@
           <a href="#/route" aria-current="page">Trajet</a>
           <a href="#/mystery">Mystère</a>
         </nav>
-        <h2 tabindex="-1">Trajet</h2>
+        <div class="title">
+          <h2 tabindex="-1">Trajet</h2>
+          <button class="help" type="button" aria-label="Comment jouer ?" title="Comment jouer ?" data-help="route" data-play disabled>?</button>
+        </div>
         <p class="lead">Nommez les départements à traverser pour relier les deux. Les essais économisés servent aux trajets suivants.</p>
         <form id="settings-route" class="settings" aria-label="Réglages"></form>
         <p id="record-route" class="record-line" role="status"></p>
@@ -167,7 +182,10 @@
           <a href="#/route">Trajet</a>
           <a href="#/mystery" aria-current="page">Mystère</a>
         </nav>
-        <h2 tabindex="-1">Mystère</h2>
+        <div class="title">
+          <h2 tabindex="-1">Mystère</h2>
+          <button class="help" type="button" aria-label="Comment jouer ?" title="Comment jouer ?" data-help="mystery" data-play disabled>?</button>
+        </div>
         <p class="lead">Un département est caché. À chaque essai, vous saurez à quelle distance il se trouve et dans quelle direction.</p>
         <div class="daily-line">
           <p><strong id="mystery-daily-number">Mystère du jour</strong> <span id="mystery-daily-status">6 essais, le même pour tous</span></p>
@@ -370,6 +388,21 @@
       <div class="actions">
         <button id="dialog-accept" type="button"></button>
         <button id="dialog-refuse" class="primary" type="button" autofocus></button>
+      </div>
+    </div>
+  </dialog>
+
+  <dialog id="tutorial" class="dialog tutorial" aria-labelledby="tutorial-title">
+    <div class="dialog-content">
+      <div class="demo" aria-hidden="true">
+        <div id="demo-draw" class="paper"></div>
+        <svg id="demo-map" class="route-map with-progress" viewBox="0 0 1160 996" hidden></svg>
+        <p id="demo-caption" class="demo-caption"></p>
+      </div>
+      <div class="rules">
+        <h2 id="tutorial-title"></h2>
+        <ol id="tutorial-steps" class="steps"></ol>
+        <button id="tutorial-close" class="primary" type="button" autofocus></button>
       </div>
     </div>
   </dialog>

@@ -1,0 +1,22 @@
+{
+  "name": "Geografix : la France de mémoire",
+  "short_name": "Geografix",
+  "description": "Dessinez les départements de mémoire, trouvez le bon trajet et défiez vos amis.",
+  "lang": "fr",
+  "id": "./",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#051827",
+  "theme_color": "#072238",
+  "categories": ["games", "education"],
+  "icons": [
+    { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "icons/maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ],
+  "shortcuts": [
+    { "name": "Défi du jour", "url": "./#/daily" },
+    { "name": "Duel", "url": "./#/duel" }
+  ]
+}

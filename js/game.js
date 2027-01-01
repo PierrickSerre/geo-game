@@ -11,6 +11,7 @@ import {
   encodeDuel, resultText, roundLevel, roundVerdict,
 } from './duel.js';
 import { fitToFrame, loadDepartments } from './geo.js';
+import { enableOffline, offerInstall } from './install.js';
 import { drawMiniMap, drawSummaryMap } from './map.js';
 import { createMysteryScreen } from './mystery-screen.js';
 import { createNavigation, PAGES, readHash } from './navigation.js';
@@ -25,6 +26,7 @@ import { compare, level, resample } from './score.js';
 import { baseSettings, createSettings, isRanked } from './settings.js';
 import { share } from './share.js';
 import { listenToPlayer, playScore, playSound } from './sound.js';
+import { createTutorial } from './tutorial.js';
 
 const ROUND_COUNT = 5; // daily challenge
 const MYSTERY_SEED = 1000; // another series of picks than the daily challenge
@@ -91,6 +93,7 @@ let stopScore = () => {};
 let opened = false; // a page has been shown
 let routeScreen = null;
 let mysteryScreen = null;
+let tutorial = null;
 const progress = createProgress();
 const settings = createSettings();
 const duelStore = createDuelStore();
@@ -745,18 +748,24 @@ async function canLeave() {
 const navigation = createNavigation({ open, canLeave });
 listenToPlayer();
 createPreferences(settings);
+offerInstall();
 
-for (const page of ['home', 'daily']) $(`${page}-daily-play`).addEventListener('click', openDaily);
-$('play-draw').addEventListener('click', startDraw);
-$('play-route').addEventListener('click', () => {
+// Buttons starting a game, after a demo if the mode is new to the player.
+function onPlay(id, mode, start) {
+  $(id).addEventListener('click', () => tutorial.before(mode, start));
+}
+onPlay('home-daily-play', 'draw', openDaily);
+onPlay('daily-daily-play', 'draw', openDaily);
+onPlay('play-draw', 'draw', startDraw);
+onPlay('play-route', 'route', () => {
   navigation.startGame('#/route/play');
   routeScreen.startRun(settings.get('route'));
 });
-$('play-mystery').addEventListener('click', () => {
+onPlay('play-mystery', 'mystery', () => {
   navigation.startGame('#/mystery/play');
   mysteryScreen.startRun(settings.get('mystery'));
 });
-$('play-mystery-daily').addEventListener('click', () => {
+onPlay('play-mystery-daily', 'mystery', () => {
   navigation.startGame('#/mystery/play');
   mysteryScreen.startDaily(dailyNumber(), baseSettings('mystery'));
 });
@@ -764,7 +773,8 @@ $('duel-form').addEventListener('submit', (e) => {
   e.preventDefault();
   const nickname = cleanNickname($('nickname').value);
   $('nickname').value = nickname;
-  if (nickname) startDuel(nickname);
+  const mode = receivedDuel?.mode ?? settings.get('duel').mode;
+  if (nickname) tutorial.before(mode, () => startDuel(nickname));
   else $('duel-form').reportValidity();
 });
 $('reset').addEventListener('click', () => {
@@ -830,11 +840,13 @@ try {
     profile,
     pick: (number) => pickDaily(departments, number, 1, MYSTERY_SEED)[0].code,
   });
+  tutorial = createTutorial({ departments, settings, progress });
   miniMap = drawMiniMap($('mini-map'), departments);
   pages.load(departments);
   $('loading').textContent = '';
   if (readHash(window.location.hash).duel !== undefined) navigation.read();
   else pages.render(PAGES.find((page) => !$(`page-${page}`).hidden));
+  enableOffline();
 } catch (error) {
   console.error(error);
   if (departments.length === 0) {

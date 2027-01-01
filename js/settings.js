@@ -44,7 +44,7 @@ const defaultOf = ({ base, options }) => base ?? options[0][0];
 
 // Keeps only known values: the stored content may be damaged or outdated.
 function sanitize(raw) {
-  return Object.fromEntries(Object.entries(SETTINGS).map(([mode, definitions]) => [
+  const data = Object.fromEntries(Object.entries(SETTINGS).map(([mode, definitions]) => [
     mode,
     Object.fromEntries(Object.entries(definitions).map(([name, definition]) => {
       const value = raw?.[mode]?.[name];
@@ -52,6 +52,9 @@ function sanitize(raw) {
       return [name, known ? value : defaultOf(definition)];
     })),
   ]));
+  // Modes whose demo was shown.
+  data.seen = Object.keys(SOLO).filter((mode) => Array.isArray(raw?.seen) && raw.seen.includes(mode));
+  return data;
 }
 
 // A game counts for the record only with the base settings.
@@ -75,17 +78,26 @@ export function createSettings(storage) {
     return data;
   }
 
+  function write(next) {
+    data = sanitize(next);
+    try {
+      (storage ?? window.localStorage).setItem(KEY, JSON.stringify(data));
+    } catch {
+      // Too bad: it will only last for this visit.
+    }
+  }
+
   return {
     get: (mode) => ({ ...read()[mode] }),
     set(mode, name, value) {
       const next = read();
       next[mode][name] = value;
-      data = sanitize(next);
-      try {
-        (storage ?? window.localStorage).setItem(KEY, JSON.stringify(data));
-      } catch {
-        // Too bad: it will only last for this visit.
-      }
+      write(next);
+    },
+    isSeen: (mode) => read().seen.includes(mode),
+    markSeen(mode) {
+      const next = read();
+      write({ ...next, seen: [...next.seen, mode] });
     },
   };
 }

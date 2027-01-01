@@ -52,6 +52,14 @@ GitHub Pages publishes the `main` branch. Before each release, increase the vers
 perl -pi -e 's/\?v=(\d+)/"?v=".($1+1)/ge' index.html
 ```
 
+## Installed game and offline play
+
+The game can be installed from the browser, and works offline after the first visit. `sw.js` reads the
+files to keep in `index.html`, so there is no list to maintain: the version number above is enough. It
+only runs over `https`, so that a local server always shows the files being edited.
+
+`icons/` holds `icon.svg` as PNG files, for the systems that need them.
+
 ## Code layout
 
 | File | Role |
@@ -62,6 +70,7 @@ perl -pi -e 's/\?v=(\d+)/"?v=".($1+1)/ge' index.html
 | `js/profile-page.js` | Profile page: level, map of the best scores, badges, records |
 | `js/profile.js` | Experience, levels and badges |
 | `js/reward.js` | Badge and level notifications, experience given by a game |
+| `js/tutorial.js` | How to play: animated demo of each mode |
 | `js/settings.js` | Settings of the modes and duels, kept in the browser |
 | `js/settings-form.js` | Rows of settings, on the pages and in the preferences |
 | `js/preferences.js` | Preferences window: sound, vibrations, animations |
@@ -85,6 +94,9 @@ perl -pi -e 's/\?v=(\d+)/"?v=".($1+1)/ge' index.html
 | `js/progress.js` | Records, best scores, daily challenge progress and profile |
 | `js/animation.js` | Animations |
 | `js/score.js` | Scoring |
+| `js/install.js` | Invitation to install the game, start of the service worker |
+| `sw.js` | Service worker: keeps the files to play offline |
+| `manifest.webmanifest` | Name and icons of the installed game |
 | `data/departments.geojson` | Outlines of the departments |
 
 ## Scoring

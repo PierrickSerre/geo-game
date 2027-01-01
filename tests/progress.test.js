@@ -137,3 +137,14 @@ test('progress saved under the old French names is kept', () => {
   progress.clear(); // the old content must not come back
   assert.equal(createProgress(storage).read().classic.record, null);
 });
+
+test('knows which modes were already played', () => {
+  const progress = createProgress(fakeStorage());
+  const played = () => ['draw', 'route', 'mystery'].map(progress.hasPlayed);
+  assert.deepEqual(played(), [false, false, false]);
+  progress.saveRound('easy', '29', 0);
+  assert.deepEqual(played(), [true, false, false]);
+  progress.saveRoutes(1);
+  progress.saveMystery(12, '29', { found: false, lost: false });
+  assert.deepEqual(played(), [true, true, true]);
+});
