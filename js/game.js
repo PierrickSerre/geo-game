@@ -10,15 +10,17 @@ import {
 } from './duel.js';
 import { fitToFrame, loadDepartments } from './geo.js';
 import { drawMiniMap } from './map.js';
+import { createMysteryScreen } from './mystery-screen.js';
 import { createNavigation, PAGES } from './navigation.js';
 import { createPages } from './pages.js';
 import { createProgress } from './progress.js';
 import { createRouteScreen } from './route-screen.js';
 import { compare, level, resample } from './score.js';
-import { createSettings, isRanked } from './settings.js';
+import { baseSettings, createSettings, isRanked } from './settings.js';
 import { share } from './share.js';
 
 const ROUND_COUNT = 5; // daily challenge and duel
+const MYSTERY_SEED = 1000; // another series of picks than the daily challenge
 const SCORE_DURATION = 1500; // score count-up, in milliseconds
 
 const MESSAGES = {
@@ -58,13 +60,13 @@ const LEAVE_DUEL = {
 };
 const CLEAR_PROGRESS = {
   title: 'Tout effacer ?',
-  text: 'Vos records, votre carte et votre série de défis seront perdus.',
+  text: 'Vos records, votre carte et vos séries seront perdus.',
   accept: 'Effacer',
   refuse: 'Annuler',
 };
 
 const $ = (id) => document.getElementById(id);
-const screens = [...PAGES.map((page) => $(`page-${page}`)), $('round'), $('route'), $('end')];
+const screens = [...PAGES.map((page) => $(`page-${page}`)), $('round'), $('route'), $('mystery'), $('end')];
 
 let departments = [];
 let miniMap = null; // locates the department after validation
@@ -77,7 +79,8 @@ let receivedDuel = null; // { link, picks, players } waiting for the nickname
 let previewTimer = null;
 let stopScore = () => {};
 let opened = false; // a page has been shown
-let routeScreen = null; // route mode screen
+let routeScreen = null;
+let mysteryScreen = null;
 const progress = createProgress();
 const settings = createSettings();
 const pages = createPages({ progress, settings });
@@ -98,7 +101,7 @@ const gameTotal = () => game.results.reduce((sum, { score }) => sum + score, 0);
 function showScreen(screen) {
   for (const e of screens) e.hidden = e !== screen;
   document.body.dataset.screen = screen.id; // the layout depends on it
-  $('scoreboard').hidden = ![$('round'), $('route')].includes(screen);
+  $('scoreboard').hidden = ![$('round'), $('route'), $('mystery')].includes(screen);
   $('dots').hidden = screen !== $('round');
   $('unit').hidden = false;
   window.scrollTo(0, 0);
@@ -521,7 +524,7 @@ function stopGame() {
 function showPage(page, received = null) {
   if (page === 'duel') prepareDuel(received);
   // Solo modes are found under "Jouer".
-  const section = ['draw', 'route'].includes(page) ? 'home' : page;
+  const section = ['draw', 'route', 'mystery'].includes(page) ? 'home' : page;
   for (const link of document.querySelectorAll('.nav a')) {
     if (link.dataset.page === section) link.setAttribute('aria-current', 'page');
     else link.removeAttribute('aria-current');
@@ -547,9 +550,8 @@ function open({ page, duel }) {
 
 // Asks before losing something.
 async function canLeave() {
-  if (!$('route').hidden) {
-    return !routeScreen.inProgress() || ask(LEAVE_GAME);
-  }
+  if (!$('route').hidden) return !routeScreen.inProgress() || ask(LEAVE_GAME);
+  if (!$('mystery').hidden) return !mysteryScreen.inProgress() || ask(LEAVE_GAME);
   if (!$('round').hidden) {
     // The daily challenge resumes where it was left: nothing to confirm.
     const wouldLose = game.mode !== 'daily' && game.results.length > 0;
@@ -566,6 +568,14 @@ $('play-draw').addEventListener('click', startDraw);
 $('play-route').addEventListener('click', () => {
   navigation.startGame('#/route/play');
   routeScreen.startRun(settings.get('route'));
+});
+$('play-mystery').addEventListener('click', () => {
+  navigation.startGame('#/mystery/play');
+  mysteryScreen.startRun(settings.get('mystery'));
+});
+$('play-mystery-daily').addEventListener('click', () => {
+  navigation.startGame('#/mystery/play');
+  mysteryScreen.startDaily(dailyNumber(), baseSettings('mystery'));
 });
 $('duel-form').addEventListener('submit', (e) => {
   e.preventDefault();
@@ -589,6 +599,7 @@ $('replay').addEventListener('click', () => {
 });
 $('share').addEventListener('click', shareGame);
 $('route-home').addEventListener('click', () => navigation.leave('route'));
+$('mystery-home').addEventListener('click', () => navigation.leave('mystery'));
 $('back-home').addEventListener('click', async () => {
   if (await canLeave()) navigation.leave(game.mode === 'draw' ? 'draw' : 'home');
 });
@@ -601,7 +612,8 @@ $('clear').addEventListener('click', async () => {
 // Page left open: the daily challenge and the time left must follow the clock.
 function refresh() {
   if (document.hidden || departments.length === 0) return;
-  if (!$('page-home').hidden || !$('page-daily').hidden) pages.renderDaily();
+  pages.refresh();
+  if (!$('mystery').hidden) mysteryScreen.refresh();
   if (!$('end').hidden && game.mode === 'daily') showStreak();
 }
 setInterval(refresh, 30000);
@@ -620,6 +632,13 @@ try {
     url: gameUrl,
     getRecord: () => progress.read().routes,
     saveRecord: progress.saveRoutes,
+  });
+  mysteryScreen = createMysteryScreen({
+    departments,
+    showScreen,
+    url: gameUrl,
+    progress,
+    pick: (number) => pickDaily(departments, number, 1, MYSTERY_SEED)[0].code,
   });
   miniMap = drawMiniMap($('mini-map'), departments);
   pages.load(departments);

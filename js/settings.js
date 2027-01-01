@@ -15,6 +15,11 @@ export const SETTINGS = {
     spare: { label: "Essais d'avance", options: [[2, '2'], [4, '4'], [8, '8']], base: 4 },
     seconds: { label: 'Chrono', options: [[0, 'Sans'], [90, '90 s'], [45, '45 s']], base: 0 },
   },
+  mystery: {
+    borders: { label: 'Frontières', options: [[1, 'Visibles'], [0, 'Cachées']], base: 1 },
+    arrows: { label: 'Direction', options: [[1, 'Avec'], [0, 'Sans']], base: 1 },
+    tries: { label: 'Essais', options: [[4, '4'], [6, '6'], [10, '10']], base: 6 },
+  },
 };
 
 const defaultOf = ({ base, options }) => base ?? options[0][0];
@@ -36,6 +41,9 @@ export function isRanked(mode, values) {
   return Object.entries(SETTINGS[mode])
     .every(([name, { base }]) => base === undefined || values[name] === base);
 }
+
+// Settings of the daily mystery, the same for everyone.
+export const baseSettings = (mode) => sanitize(null)[mode];
 
 export function createSettings(storage) {
   let data = sanitize(null);

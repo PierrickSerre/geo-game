@@ -13,13 +13,13 @@ export function dailyNumber(date = new Date()) {
   return Math.round((day - FIRST_DAY) / DAY) + 1;
 }
 
-// Departments are shuffled, then dealt day after day like a deck of cards: none comes back before
+// seed: another series of picks, for another challenge. Departments are shuffled, then dealt day after day like a deck of cards: none comes back before
 // the deck runs out. Careful: changing this function changes every player's challenges.
-export function pickDaily(departments, number, count) {
+export function pickDaily(departments, number, count, seed = 0) {
   const daysPerDeck = Math.floor(departments.length / count);
   const deck = Math.floor((number - 1) / daysPerDeck);
   const rank = (number - 1) - deck * daysPerDeck;
-  const random = createRandom(deck);
+  const random = createRandom(seed + deck);
   const shuffled = [...departments];
   for (let i = shuffled.length - 1; i > 0; i--) {
     const j = Math.floor(random() * (i + 1));

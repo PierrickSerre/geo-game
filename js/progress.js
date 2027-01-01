@@ -1,10 +1,11 @@
-// Player progress: record and best score per department for each mode, daily challenge progress and
-// route mode record. Everything stays in the browser (localStorage).
+// Player progress: record and best score per department for each mode, daily challenge and daily
+// mystery progress, route and mystery records. Everything stays in the browser (localStorage).
 
 const KEY = 'geografix.progress';
 const OLD_KEY = 'geo-game.progression'; // same content, with French names
 export const MODES = ['classic', 'easy'];
 const DAILY_ROUNDS = 5;
+export const MYSTERY_TRIES = 6; // daily mystery
 
 function browserStorage() {
   try {
@@ -28,6 +29,7 @@ function sanitize(raw) {
   }
   data.daily = sanitizeDaily(raw?.daily);
   data.routes = isScore(raw?.routes, 10000) ? raw.routes : 0; // record: routes in a row
+  data.mystery = sanitizeMystery(raw?.mystery);
   return data;
 }
 
@@ -54,6 +56,21 @@ function sanitizeDaily(raw) {
     number: integer(raw?.number),
     results: valid ? results : [],
     lastCompleted: integer(raw?.lastCompleted),
+    streak: integer(raw?.streak) ?? 0,
+  };
+}
+
+// mystery: { record, number, guesses: [codes], lastPlayed, streak }, record being the number of
+// mysteries found in a row in free play, and the rest about the daily mystery.
+function sanitizeMystery(raw) {
+  const integer = (value) => (Number.isInteger(value) ? value : null);
+  const guesses = Array.isArray(raw?.guesses) ? raw.guesses : [];
+  const valid = guesses.length <= MYSTERY_TRIES && guesses.every((code) => /^\d[\dAB]$/.test(code));
+  return {
+    record: isScore(raw?.record, 10000) ? raw.record : 0,
+    number: integer(raw?.number),
+    guesses: valid ? guesses : [],
+    lastPlayed: integer(raw?.lastPlayed),
     streak: integer(raw?.streak) ?? 0,
   };
 }
@@ -125,6 +142,33 @@ export function createProgress(storage = browserStorage()) {
     saveRoutes(count) {
       const { routes } = read();
       data.routes = Math.max(routes, count);
+      write();
+    },
+    saveMysteries(count) {
+      const { mystery } = read();
+      mystery.record = Math.max(mystery.record, count);
+      write();
+    },
+    // Progress of the given daily mystery: guesses already made and days found in a row.
+    getMystery(number) {
+      const { mystery } = read();
+      const inStreak = mystery.lastPlayed === number || mystery.lastPlayed === number - 1;
+      return {
+        guesses: mystery.number === number ? mystery.guesses : [],
+        streak: inStreak ? mystery.streak : 0,
+      };
+    },
+    // Adds a guess to the daily mystery. The streak grows once it is found, and stops if it is lost.
+    saveMystery(number, code, { found, lost }) {
+      const { mystery } = read();
+      if (mystery.number !== number) Object.assign(mystery, { number, guesses: [] });
+      if (mystery.lastPlayed === number) return; // already finished in another tab
+      mystery.guesses.push(code);
+      if (found || lost) {
+        const previous = mystery.lastPlayed === number - 1 ? mystery.streak : 0;
+        mystery.streak = found ? previous + 1 : 0;
+        mystery.lastPlayed = number;
+      }
       write();
     },
     clear() {
