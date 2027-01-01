@@ -1,51 +1,159 @@
-// Carte de France en SVG : un tracé par département, sur un quadrillage
-// de méridiens et de parallèles.
+// Carte de France en relief, en SVG : un plateau vu de biais, dont les
+// départements se soulèvent un par un.
 import { projeter } from './geo.js';
+import { animationsReduites } from './animation.js';
 
-const CADRE = { ouest: -6, est: 9.9, sud: 41, nord: 51.5 }; // en degrés
-const PAS = 2;              // un méridien et un parallèle tous les 2 degrés
-const LATITUDE_CARTE = 46.5; // la même pour tous, sinon les contours ne se rejoignent pas
+const LATITUDE = 46.5;    // la même pour tous, sinon les contours ne se rejoignent pas
 const ECHELLE = 100;
+const INCLINAISON = 0.82; // écrasement vertical : 1 = vue de dessus
+const FALAISE = 42;       // épaisseur du plateau
+const LEVEE = 46;         // hauteur d'un département soulevé
+const PAS = 3;            // écart entre deux tranches de falaise
+const MARGE = 75;
+const NB_TEINTES = 5;     // voir --terre-0 à --terre-4 dans style.css
+const ROTATION = 2600;    // un département soulevé toutes les 2,6 s
 
-const placer = (points) =>
-  projeter(points, LATITUDE_CARTE).map(([x, y]) => [x * ECHELLE, y * ECHELLE]);
+const placer = (anneau) => projeter(anneau, LATITUDE)
+  .map(([x, y]) => [x * ECHELLE, y * ECHELLE * INCLINAISON]);
 
-const enChemin = (points) => `M${points.map((p) => p.map((v) => v.toFixed(1)).join(' ')).join('L')}`;
+const enChemin = (points) => `M${points.map((p) => p.map((v) => v.toFixed(1)).join(' ')).join('L')}Z`;
 
-function ajouter(parent, balise, attributs) {
+function ajouter(parent, balise, attributs = {}) {
   const element = document.createElementNS('http://www.w3.org/2000/svg', balise);
   for (const [nom, valeur] of Object.entries(attributs)) element.setAttribute(nom, valeur);
   parent.append(element);
   return element;
 }
 
-// Remplit le SVG et renvoie une Map : code du département -> son tracé.
+// Contour extérieur d'un ensemble de départements : on retire les frontières
+// communes, parcourues une fois dans chaque sens, et on chaîne le reste.
+export function silhouette(anneaux) {
+  const aretes = new Map();
+  for (const anneau of anneaux) {
+    anneau.forEach((a, i) => {
+      const b = anneau[(i + 1) % anneau.length];
+      if (!aretes.delete(`${b}|${a}`)) aretes.set(`${a}|${b}`, [a, b]);
+    });
+  }
+  const suites = new Map(); // point -> points suivants
+  for (const [a, b] of aretes.values()) {
+    suites.set(`${a}`, [...(suites.get(`${a}`) ?? []), b]);
+  }
+  const contours = [];
+  for (const [depart, suivants] of suites) {
+    while (suivants.length > 0) {
+      const contour = [];
+      let cle = depart;
+      while (suites.get(cle)?.length > 0) {
+        const point = suites.get(cle).pop();
+        contour.push(point);
+        cle = `${point}`;
+      }
+      contours.push(contour);
+    }
+  }
+  return contours;
+}
+
+// Attribue à chaque département une teinte différente de celle de ses voisins.
+function choisirTeintes(departements) {
+  const occupants = new Map(); // point -> codes des départements qui y passent
+  for (const { code, anneau } of departements) {
+    for (const point of anneau) occupants.set(`${point}`, [...(occupants.get(`${point}`) ?? []), code]);
+  }
+  const teintes = new Map();
+  const usages = Array(NB_TEINTES).fill(0);
+  for (const { code, anneau } of departements) {
+    const prises = new Set(anneau.flatMap((p) => occupants.get(`${p}`)).map((c) => teintes.get(c)));
+    const libres = usages.map((_, i) => i).filter((i) => !prises.has(i));
+    const teinte = (libres.length > 0 ? libres : [0]).reduce((a, b) => (usages[b] < usages[a] ? b : a));
+    teintes.set(code, teinte);
+    usages[teinte] += 1;
+  }
+  return teintes;
+}
+
+// Empile des copies d'une forme pour lui donner de l'épaisseur.
+function empiler(parent, hauteur, balise, attributs) {
+  const tranches = [];
+  for (let h = 0; h < hauteur; h += PAS) {
+    const clarte = 28 + 24 * (h / hauteur); // plus sombre vers le bas
+    tranches.push(ajouter(parent, balise, { ...attributs, class: 'falaise', fill: `hsl(28 42% ${clarte}%)` }));
+  }
+  return tranches;
+}
+
 export function dessinerCarte(svg, departements) {
-  const { ouest, est, sud, nord } = CADRE;
-  const [[x1, y1], [x2, y2]] = placer([[ouest, nord], [est, sud]]);
-  svg.setAttribute('viewBox', [x1, y1, x2 - x1, y2 - y1].map(Math.round).join(' '));
+  const contours = new Map(departements.map((d) => [d.code, placer(d.anneau)]));
+  const teintes = choisirTeintes(departements);
+  const points = [...contours.values()].flat();
+  const xs = points.map((p) => p[0]);
+  const ys = points.map((p) => p[1]);
+  const gauche = Math.min(...xs) - MARGE;
+  const haut = Math.min(...ys) - MARGE;
+  const largeur = Math.max(...xs) + MARGE - gauche;
+  const hauteur = Math.max(...ys) + MARGE + FALAISE - haut;
+  svg.setAttribute('viewBox', [gauche, haut, largeur, hauteur].map(Math.round).join(' '));
   svg.replaceChildren();
 
-  const quadrillage = ajouter(svg, 'g', { class: 'quadrillage' });
-  const ligne = (points) => ajouter(quadrillage, 'path', { d: enChemin(placer(points)) });
-  const etiquette = ([point], dx, dy, texte) => {
-    const [x, y] = point;
-    ajouter(quadrillage, 'text', { x: x + dx, y: y + dy }).textContent = texte;
-  };
-  const premier = (borne) => Math.floor(borne / PAS) * PAS + PAS;
-  for (let lon = premier(ouest); lon < est; lon += PAS) {
-    ligne([[lon, nord], [lon, sud]]);
-    const cote = lon === 0 ? '' : lon < 0 ? ' O' : ' E';
-    etiquette(placer([[lon, sud]]), 6, -10, `${Math.abs(lon)}°${cote}`);
+  const defs = ajouter(svg, 'defs');
+  const cotes = silhouette(departements.map((d) => d.anneau));
+  ajouter(defs, 'path', { id: 'cotes', d: cotes.map((c) => enChemin(placer(c))).join('') });
+
+  // Hauts-fonds : des halos clairs autour des côtes.
+  for (const epaisseur of [150, 95, 45]) {
+    ajouter(svg, 'use', { href: '#cotes', class: 'haut-fond', y: FALAISE, 'stroke-width': epaisseur });
   }
-  for (let lat = premier(sud); lat < nord; lat += PAS) {
-    ligne([[ouest, lat], [est, lat]]);
-    etiquette(placer([[ouest, lat]]), 10, -8, `${lat}° N`);
+  empiler(svg, FALAISE, 'use', { href: '#cotes' })
+    .forEach((tranche, i) => tranche.setAttribute('y', FALAISE - i * PAS));
+
+  const sol = ajouter(svg, 'g');
+  for (const { code } of departements) {
+    ajouter(sol, 'path', {
+      d: enChemin(contours.get(code)),
+      class: 'departement',
+      style: `fill: var(--terre-${teintes.get(code)})`,
+      'data-code': code,
+    });
+  }
+  ajouter(svg, 'use', { href: '#cotes', class: 'littoral' });
+  const avant = ajouter(svg, 'g', { class: 'souleve' });
+
+  let actuel = null;
+  function soulever(code) {
+    if (code === actuel) return;
+    actuel = code;
+    avant.replaceChildren();
+    const contour = contours.get(code);
+    const d = enChemin(contour);
+    const tranches = empiler(avant, LEVEE, 'path', { d });
+    const dessus = ajouter(avant, 'path', { d, class: 'dessus' });
+    const nom = ajouter(avant, 'text', {
+      x: contour.reduce((s, p) => s + p[0], 0) / contour.length,
+      y: Math.min(...contour.map((p) => p[1])) - 16,
+    });
+    nom.textContent = departements.find((d) => d.code === code).nom;
+    const monter = (element, h) => element.animate(
+      [{ transform: 'translateY(0)' }, { transform: `translateY(${-h}px)` }],
+      { duration: animationsReduites() ? 0 : 450, easing: 'cubic-bezier(.3, 1.6, .5, 1)', fill: 'forwards' },
+    );
+    tranches.forEach((tranche, i) => monter(tranche, i * PAS));
+    monter(dessus, LEVEE);
+    monter(nom, LEVEE);
   }
 
-  const groupe = ajouter(svg, 'g', { class: 'departements' });
-  return new Map(departements.map(({ code, anneau }) => [
-    code,
-    ajouter(groupe, 'path', { d: `${enChemin(placer(anneau))}Z` }),
-  ]));
+  // Un département au hasard à intervalles réguliers, ou celui qu'on survole.
+  let survol = false;
+  sol.addEventListener('pointerover', (e) => {
+    if (e.pointerType !== 'mouse') return;
+    survol = true;
+    soulever(e.target.dataset.code);
+  });
+  svg.addEventListener('pointerleave', () => { survol = false; });
+  const auHasard = () => soulever(departements[Math.floor(Math.random() * departements.length)].code);
+  auHasard();
+  setInterval(() => {
+    const visible = svg.getClientRects().length > 0 && !document.hidden;
+    if (visible && !survol && !animationsReduites()) auHasard();
+  }, ROTATION);
 }

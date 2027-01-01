@@ -27,10 +27,10 @@ python3 -m http.server 8000
 Ouvrez ensuite http://localhost:8000. L'extension Live Server de VS Code
 convient aussi.
 
-Tests du score (Node 22 ou plus récent) :
+Tests (Node 22 ou plus récent) :
 
 ```bash
-node --test tests/score.test.js
+node --test tests/
 ```
 
 ## Organisation du code
@@ -40,7 +40,8 @@ node --test tests/score.test.js
 | `js/jeu.js` | Déroulé de la partie et interface |
 | `js/dessin.js` | Zone de dessin |
 | `js/geo.js` | Chargement et projection des contours |
-| `js/carte.js` | Carte de France |
+| `js/carte.js` | Carte de France en relief |
+| `js/animation.js` | Animations |
 | `js/score.js` | Calcul du score |
 | `data/departements.geojson` | Contours des départements |
 
@@ -60,5 +61,5 @@ Contours : IGN, Admin Express, édition 2018, simplifiés par le projet
 [france-geojson](https://github.com/gregoiredavid/france-geojson) et diffusés
 sous [Licence Ouverte](https://www.etalab.gouv.fr/licence-ouverte-open-licence/).
 
-Police des titres : [Alegreya](https://github.com/huertatipografica/Alegreya),
-sous licence SIL Open Font License (texte dans `polices/`).
+Police : [Rubik](https://github.com/googlefonts/rubik), sous licence SIL Open Font
+License (texte dans `polices/`).

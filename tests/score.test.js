@@ -1,4 +1,4 @@
-// À lancer depuis la racine du projet : node --test tests/score.test.js
+// À lancer depuis la racine du projet : node --test tests/
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';

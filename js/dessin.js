@@ -1,10 +1,13 @@
 // Zone de dessin : saisie d'un contour en un seul trait, à la souris ou au doigt.
+import { adoucir, animer } from './animation.js';
 
 // Les points sont stockés entre 0 et 1 (fraction du côté du canvas, qui est
 // carré) : le tracé survit ainsi à un redimensionnement ou à une rotation.
 const DISTANCE_MIN = 0.003; // écart minimal entre deux points enregistrés
 const TAILLE_MIN = 0.08;    // en dessous, le tracé est ignoré (clic, geste raté)
-const EPAISSEUR = 3;        // en pixels CSS
+const EPAISSEUR = 4;        // en pixels CSS
+const DUREE_RECADRAGE = 450; // le tracé se recadre, en millisecondes
+const DUREE_REVELATION = 1100; // puis le vrai contour se dessine
 
 // États possibles, transmis à surChangement :
 // 'vide', 'en-cours', 'termine', 'trop-petit' (tracé ignoré, zone vidée)
@@ -12,9 +15,11 @@ export function creerZoneDessin(canvas, surChangement = () => {}) {
   const ctx = canvas.getContext('2d');
   const style = getComputedStyle(canvas);
   let points = [];
-  let modele = null; // contour affiché sous le tracé, ou null
+  let modele = null;   // contour affiché sous le tracé, ou null
+  let avanceModele = 1; // part du modèle déjà dessinée, de 0 à 1
   let etat = 'vide';
   let pointeur = null; // identifiant du doigt ou de la souris en train de dessiner
+  let interrompre = () => {}; // arrête l'animation en cours
 
   function changerEtat(nouvelEtat) {
     etat = nouvelEtat;
@@ -28,8 +33,12 @@ export function creerZoneDessin(canvas, surChangement = () => {}) {
     const echelle = canvas.width / cote;
     ctx.setTransform(echelle, 0, 0, echelle, 0, 0);
     ctx.clearRect(0, 0, cote, cote);
-    if (modele) tracer(modele, '--modele', true);
+    if (modele && avanceModele > 0) {
+      const visible = modele.slice(0, Math.ceil(modele.length * avanceModele));
+      tracer(visible, '--modele', avanceModele === 1);
+    }
     if (points.length > 0) tracer(points, '--trace', etat === 'termine');
+    if (etat === 'en-cours') marquerDepart();
   }
 
   // couleur : variable CSS du trait ; celle du fond a le suffixe « -fond ».
@@ -46,6 +55,16 @@ export function creerZoneDessin(canvas, surChangement = () => {}) {
     ctx.lineWidth = EPAISSEUR;
     ctx.lineJoin = 'round';
     ctx.lineCap = 'round';
+    ctx.stroke();
+  }
+
+  // Repère du point de départ, pour aider à refermer la forme.
+  function marquerDepart() {
+    const cote = canvas.clientWidth;
+    ctx.beginPath();
+    ctx.arc(points[0][0] * cote, points[0][1] * cote, EPAISSEUR * 1.75, 0, 2 * Math.PI);
+    ctx.fillStyle = '#fff';
+    ctx.fill();
     ctx.stroke();
   }
 
@@ -120,6 +139,7 @@ export function creerZoneDessin(canvas, surChangement = () => {}) {
   });
 
   function recommencer() {
+    interrompre();
     pointeur = null;
     points = [];
     modele = null;
@@ -128,8 +148,6 @@ export function creerZoneDessin(canvas, surChangement = () => {}) {
 
   new ResizeObserver(ajusterTaille).observe(canvas);
   window.addEventListener('resize', ajusterTaille); // changement de densité d'écran
-  // Passage du mode clair au mode sombre : les couleurs du trait changent.
-  window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', dessiner);
   ajusterTaille();
 
   return {
@@ -138,14 +156,29 @@ export function creerZoneDessin(canvas, surChangement = () => {}) {
     montrer(contour) {
       points = [];
       modele = contour;
+      avanceModele = 1;
       dessiner();
     },
-    // Remplace le tracé par sa version recadrée et affiche le vrai contour
-    // dessous (coordonnées entre 0 et 1). recommencer() efface les deux.
-    superposer(trace, vraiContour) {
-      points = trace;
+    // Fait glisser le tracé de sa position d'origine vers sa position recadrée,
+    // puis dessine le vrai contour. Coordonnées entre 0 et 1 ; depart et trace
+    // ont le même nombre de points. recommencer() efface tout.
+    reveler(depart, trace, vraiContour) {
+      points = depart;
       modele = vraiContour;
-      dessiner();
+      avanceModele = 0;
+      interrompre = animer(DUREE_RECADRAGE, (t) => {
+        const p = adoucir(t);
+        points = trace.map(([x, y], i) => [
+          depart[i][0] + (x - depart[i][0]) * p,
+          depart[i][1] + (y - depart[i][1]) * p,
+        ]);
+        dessiner();
+        if (t < 1) return;
+        interrompre = animer(DUREE_REVELATION, (avance) => {
+          avanceModele = avance;
+          dessiner();
+        });
+      });
     },
     // Copie du contour [[x, y], ...], sans répéter le premier point à la fin.
     lireContour: () => points.map((p) => [...p]),

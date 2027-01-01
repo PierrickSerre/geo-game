@@ -2,70 +2,87 @@
 <html lang="fr">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>Géo-dessin : les départements de mémoire</title>
   <meta name="description" content="Dessinez de mémoire le contour des départements français.">
-  <meta name="theme-color" media="(prefers-color-scheme: light)" content="#e9eee9">
-  <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#13202b">
-  <link rel="preload" href="polices/alegreya.woff2" as="font" type="font/woff2" crossorigin>
+  <meta name="theme-color" content="#072238">
   <link rel="icon" type="image/svg+xml" href="icone.svg">
+  <link rel="preload" href="polices/rubik.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="polices/rubik-italique.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="style.css">
   <script type="module" src="js/jeu.js"></script>
 </head>
 <body data-ecran="accueil">
-  <header>
-    <h1>Géo-dessin</h1>
-    <p>Dessinez de mémoire le contour des départements français.</p>
+  <header class="barre">
+    <h1 class="logo"><img src="icone.svg" alt="" width="36" height="36"><span>Géo-dessin</span></h1>
+    <div id="tableau" class="tableau" hidden>
+      <ol id="pastilles" class="pastilles" aria-label="Scores de la partie"></ol>
+      <p class="points"><span id="points">0</span> pts</p>
+      <button id="quitter" class="discret" type="button" aria-label="Quitter la partie">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>
+      </button>
+    </div>
   </header>
 
   <main>
     <section id="accueil">
-      <svg id="carte" class="carte" viewBox="0 0 1095 1050" role="img" aria-label="Carte des départements de France métropolitaine"></svg>
-      <div class="presentation">
-        <p>
-          Cinq départements, chacun d'un seul trait. Seule la forme est
-          notée, ni la taille ni la position. Gardez le nord en haut !
+      <svg id="carte" class="carte" viewBox="0 0 1160 996" role="img" aria-label="Carte en relief des départements français"></svg>
+      <div class="menu">
+        <h2 class="accroche">Dessinez la France de mémoire</h2>
+        <button id="jouer" class="mode principal" type="button" disabled>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20l1-5L16 4l4 4L9 19z M13 7l4 4"/></svg>
+          <span><strong>Classique</strong> 5 départements, sans aide</span>
+        </button>
+        <button id="jouer-facile" class="mode" type="button" disabled>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>
+          <span><strong>Facile</strong> Silhouette visible 3 secondes</span>
+        </button>
+        <p class="regle">
+          Un seul trait par département. Seule la forme est notée, ni la taille
+          ni la position : gardez juste le nord en haut.
         </p>
-        <fieldset class="modes">
-          <legend>Mode de jeu</legend>
-          <label class="mode">
-            <input type="radio" name="mode" checked>
-            <span><strong>Normal</strong> De mémoire, sans aide</span>
-          </label>
-          <label class="mode">
-            <input id="mode-facile" type="radio" name="mode">
-            <span><strong>Facile</strong> Silhouette visible 3 secondes</span>
-          </label>
-        </fieldset>
-        <button id="commencer" class="grand" type="button" disabled>Commencer</button>
-        <p id="chargement" class="discret" role="status">Chargement des départements...</p>
+        <p id="chargement" role="status">Chargement des départements...</p>
         <noscript><p>Ce jeu a besoin de JavaScript pour fonctionner.</p></noscript>
       </div>
     </section>
 
     <section id="manche" hidden>
-      <p id="progression" class="discret"></p>
-      <h2 id="nom" tabindex="-1"></h2>
-      <p id="etat" role="status"></p>
-      <canvas id="dessin" role="img" aria-label="Zone de dessin"></canvas>
+      <div class="infos">
+        <p id="progression" class="progression"></p>
+        <div class="titre">
+          <span id="numero" class="plaque"></span>
+          <h2 id="nom" tabindex="-1"></h2>
+        </div>
+        <p id="etat" role="status"></p>
+        <div id="resultat" class="resultat" aria-hidden="true" hidden>
+          <p class="score"><span id="score">0</span><small>/ 100</small></p>
+          <p id="verdict" class="verdict"></p>
+          <div class="piste"><div id="jauge" class="jauge"></div></div>
+        </div>
+      </div>
+      <div class="planche">
+        <canvas id="dessin" role="img" aria-label="Zone de dessin"></canvas>
+        <p id="compte" class="compte" aria-hidden="true" hidden></p>
+        <p id="legende" class="legende" hidden>
+          <span class="cle-trace">Votre tracé</span>
+          <span class="cle-modele">Vrai contour</span>
+        </p>
+      </div>
       <div class="actions">
         <button id="recommencer" class="secondaire" type="button">Recommencer</button>
-        <button id="valider" type="button">Valider</button>
-        <button id="suivant" type="button" hidden>Département suivant</button>
+        <button id="valider" class="principal" type="button">Valider</button>
+        <button id="suivant" class="principal" type="button" hidden>Département suivant</button>
       </div>
-      <p id="legende" class="legende" hidden>
-        <span class="cle-trace">Votre tracé</span>
-        <span class="cle-modele">Vrai contour</span>
-      </p>
     </section>
 
     <section id="fin" hidden>
-      <h2 id="titre-fin" tabindex="-1">Partie terminée</h2>
-      <p id="total" class="total"></p>
-      <p id="mention-facile" class="discret">Mode facile</p>
+      <p id="mention" class="progression"></p>
+      <h2 id="titre-fin" tabindex="-1"></h2>
+      <p class="total"><span id="total">0</span><small>/ 500</small></p>
       <ol id="details" class="details"></ol>
       <div class="actions">
-        <button id="rejouer" type="button">Nouvelle partie</button>
+        <button id="accueil-retour" class="secondaire" type="button">Accueil</button>
+        <button id="rejouer" class="principal" type="button">Rejouer</button>
       </div>
     </section>
   </main>

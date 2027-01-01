@@ -1,24 +1,44 @@
 // Point d'entrée : déroulé d'une partie (accueil, manches, résultat final).
+import { adoucir, animer } from './animation.js';
 import { dessinerCarte } from './carte.js';
 import { creerZoneDessin } from './dessin.js';
 import { cadrer, chargerDepartements } from './geo.js';
-import { comparer } from './score.js';
+import { comparer, reechantillonner } from './score.js';
 
 const NB_MANCHES = 5;
-const DUREE_SILHOUETTE = 3000; // mode facile, en millisecondes
+const DUREE_SILHOUETTE = 3; // mode facile, en secondes
+const DUREE_SCORE = 1500;   // défilement du score, en millisecondes
 
 const MESSAGES = {
   'vide': "Dessinez le contour d'un seul trait.",
   'en-cours': 'Relâchez pour fermer la forme.',
-  'termine': 'Forme fermée.',
-  'trop-petit': 'Tracé trop petit : dessinez plus grand.',
+  'termine': 'Satisfait de votre tracé ?',
+  'trop-petit': 'Trop petit : dessinez plus grand.',
 };
+
+// Appréciations, de la meilleure à la moins bonne : [score minimal, texte].
+const VERDICTS = [
+  [90, 'Bluffant !'],
+  [75, 'Très bien vu !'],
+  [60, 'Bel essai !'],
+  [40, 'Ça se devine.'],
+  [0, 'Pas facile, celui-là.'],
+];
+const VERDICTS_PARTIE = [
+  [90, 'Cartographe hors pair'],
+  [75, 'Sacrée mémoire !'],
+  [60, 'Belle partie !'],
+  [40, 'De bonnes bases'],
+  [0, 'La prochaine sera la bonne'],
+];
 
 const $ = (id) => document.getElementById(id);
 const ecrans = [$('accueil'), $('manche'), $('fin')];
 
 let departements = [];
-let partie = null; // { facile, tirage, scores }
+let partie = null; // { facile, tirage, resultats: [{ score, trace, modele }] }
+let minuterie = null; // compte à rebours du mode facile
+let arreterScore = () => {};
 
 const zone = creerZoneDessin($('dessin'), (etat) => {
   $('etat').textContent = MESSAGES[etat];
@@ -26,9 +46,14 @@ const zone = creerZoneDessin($('dessin'), (etat) => {
   $('valider').disabled = etat !== 'termine';
 });
 
+const choisirVerdict = (liste, score) => liste.find(([minimum]) => score >= minimum)[1];
+const niveau = (score) => (score >= 75 ? 'haut' : score >= 45 ? 'moyen' : 'bas');
+const totaliser = () => partie.resultats.reduce((somme, { score }) => somme + score, 0);
+
 function afficherEcran(ecran) {
   for (const e of ecrans) e.hidden = e !== ecran;
   document.body.dataset.ecran = ecran.id; // la mise en page en dépend
+  $('tableau').hidden = ecran !== $('manche');
   window.scrollTo(0, 0);
 }
 
@@ -49,91 +74,168 @@ function tirer(liste, n) {
 }
 
 function departementEnCours() {
-  return partie.tirage[partie.scores.length];
+  return partie.tirage[partie.resultats.length];
 }
 
-function commencerPartie() {
-  partie = {
-    facile: $('mode-facile').checked,
-    tirage: tirer(departements, NB_MANCHES),
-    scores: [],
-  };
+function commencerPartie(facile) {
+  partie = { facile, tirage: tirer(departements, NB_MANCHES), resultats: [] };
   afficherEcran($('manche'));
   commencerManche();
 }
 
 function commencerManche() {
   const { code, nom, contour } = departementEnCours();
-  $('progression').textContent = `Département ${partie.scores.length + 1} sur ${NB_MANCHES}`;
-  $('nom').textContent = `${nom} (${code})`;
+  arreterScore();
+  $('progression').textContent = `Département ${partie.resultats.length + 1} sur ${NB_MANCHES}`;
+  $('numero').textContent = code;
+  $('nom').textContent = nom;
+  afficherTableau();
   afficherResultat(false);
   zone.recommencer();
   donnerFocus('nom');
-
-  if (partie.facile) {
-    zone.montrer(...cadrer([contour])); // le dessin est bloqué pendant ce temps
-    $('etat').textContent = 'Mémorisez la silhouette...';
-    setTimeout(zone.recommencer, DUREE_SILHOUETTE);
-  }
+  if (partie.facile) montrerSilhouette(contour);
 }
 
-// Bascule entre les boutons de dessin et ceux qui suivent la validation.
+// Mode facile : silhouette et compte à rebours, le dessin étant bloqué.
+function montrerSilhouette(contour) {
+  let reste = DUREE_SILHOUETTE;
+  zone.montrer(...cadrer([contour]));
+  $('etat').textContent = 'Mémorisez la silhouette...';
+  const compter = () => {
+    $('compte').hidden = reste === 0;
+    $('compte').textContent = reste;
+    if (reste === 0) {
+      zone.recommencer();
+    } else {
+      reste -= 1;
+      minuterie = setTimeout(compter, 1000);
+    }
+  };
+  compter();
+}
+
+// Pastilles de progression et total, en haut de l'écran.
+function afficherTableau() {
+  $('pastilles').replaceChildren(...partie.tirage.map((_, i) => {
+    const pastille = document.createElement('li');
+    const resultat = partie.resultats[i];
+    if (resultat) {
+      pastille.textContent = resultat.score;
+      pastille.dataset.niveau = niveau(resultat.score);
+    } else if (i === partie.resultats.length) {
+      pastille.className = 'en-cours';
+    }
+    return pastille;
+  }));
+  $('points').textContent = totaliser();
+}
+
+// Bascule entre les éléments du dessin et ceux qui suivent la validation.
 function afficherResultat(visible) {
   $('recommencer').hidden = visible;
   $('valider').hidden = visible;
   $('suivant').hidden = !visible;
+  $('resultat').hidden = !visible;
   $('legende').hidden = !visible;
+  // Le score animé est illisible pour un lecteur d'écran : ce texte le remplace.
+  $('etat').classList.toggle('lecteur-ecran', visible);
 }
 
 function valider() {
-  const { score, trace, modele } = comparer(zone.lireContour(), departementEnCours().contour);
-  partie.scores.push(score);
-  zone.superposer(...cadrer([trace, modele]));
-  $('etat').textContent = `Score : ${score} / 100`;
+  const trace = zone.lireContour();
+  const resultat = comparer(trace, departementEnCours().contour);
+  const [traceCadree, modeleCadre] = cadrer([resultat.trace, resultat.modele]);
+  const { score } = resultat;
+  const verdict = choisirVerdict(VERDICTS, score);
+  partie.resultats.push({ score, trace: traceCadree, modele: modeleCadre });
+
+  zone.reveler(reechantillonner(trace), traceCadree, modeleCadre);
+  $('etat').textContent = `Score : ${score} / 100. ${verdict}`;
+  $('verdict').textContent = verdict;
+  $('resultat').dataset.niveau = niveau(score);
+  arreterScore = animer(DUREE_SCORE, (t) => {
+    const valeur = Math.round(score * adoucir(t));
+    $('score').textContent = valeur;
+    $('jauge').style.width = `${valeur}%`;
+  });
+  afficherTableau();
   $('suivant').textContent =
-    partie.scores.length < NB_MANCHES ? 'Département suivant' : 'Voir le résultat';
+    partie.resultats.length < NB_MANCHES ? 'Département suivant' : 'Voir le résultat';
   afficherResultat(true);
   donnerFocus('suivant');
 }
 
 function continuer() {
-  if (partie.scores.length < NB_MANCHES) commencerManche();
+  if (partie.resultats.length < NB_MANCHES) commencerManche();
   else terminerPartie();
 }
 
 function terminerPartie() {
-  const total = partie.scores.reduce((somme, score) => somme + score, 0);
-  $('total').textContent = `${total} / ${NB_MANCHES * 100}`;
-  $('mention-facile').hidden = !partie.facile;
-  $('details').replaceChildren(...partie.tirage.map(({ code, nom }, i) => {
-    const ligne = document.createElement('li');
-    const score = document.createElement('strong');
-    score.textContent = partie.scores[i];
-    ligne.append(`${nom} (${code})`, score);
-    return ligne;
-  }));
+  const total = totaliser();
+  arreterScore();
+  zone.recommencer();
+  $('titre-fin').textContent = choisirVerdict(VERDICTS_PARTIE, total / NB_MANCHES);
+  $('total').textContent = total;
+  $('mention').textContent = partie.facile ? 'Mode facile' : 'Mode classique';
+  $('details').replaceChildren(...partie.tirage.map(creerVignette));
   afficherEcran($('fin'));
   donnerFocus('titre-fin');
 }
 
-$('commencer').addEventListener('click', commencerPartie);
+// Résumé d'une manche : les deux contours superposés, le nom et le score.
+function creerVignette({ code, nom }, i) {
+  const { score, trace, modele } = partie.resultats[i];
+  const element = document.createElement('li');
+  const chemin = (contour) =>
+    `M${contour.map((p) => p.map((v) => (v * 100).toFixed(1)).join(' ')).join('L')}Z`;
+  element.innerHTML = `
+    <svg viewBox="0 0 100 100" aria-hidden="true">
+      <path class="modele" d="${chemin(modele)}"/>
+      <path class="trace" d="${chemin(trace)}"/>
+    </svg>
+    <span class="plaque"></span>
+    <span class="nom"></span>
+    <strong></strong>`;
+  element.querySelector('.plaque').textContent = code;
+  element.querySelector('.nom').textContent = nom;
+  element.querySelector('strong').textContent = score;
+  element.querySelector('strong').dataset.niveau = niveau(score);
+  return element;
+}
+
+function revenirAccueil() {
+  clearTimeout(minuterie);
+  arreterScore();
+  $('compte').hidden = true;
+  zone.recommencer();
+  afficherEcran($('accueil'));
+  donnerFocus('jouer');
+}
+
+$('jouer').addEventListener('click', () => commencerPartie(false));
+$('jouer-facile').addEventListener('click', () => commencerPartie(true));
 $('recommencer').addEventListener('click', () => {
   zone.recommencer();
   donnerFocus('nom');
 });
 $('valider').addEventListener('click', valider);
 $('suivant').addEventListener('click', continuer);
-$('rejouer').addEventListener('click', () => {
-  afficherEcran($('accueil'));
-  donnerFocus('commencer');
+$('quitter').addEventListener('click', () => {
+  const commencee = partie.resultats.length > 0;
+  if (!commencee || window.confirm('Quitter la partie en cours ?')) revenirAccueil();
 });
+$('rejouer').addEventListener('click', () => commencerPartie(partie.facile));
+$('accueil-retour').addEventListener('click', revenirAccueil);
 
 try {
   departements = await chargerDepartements();
-  dessinerCarte($('carte'), departements);
-  $('commencer').disabled = false;
+  $('jouer').disabled = false;
+  $('jouer-facile').disabled = false;
   $('chargement').textContent = '';
+  dessinerCarte($('carte'), departements);
 } catch (erreur) {
   console.error(erreur);
-  $('chargement').textContent = 'Impossible de charger les départements. Rechargez la page.';
+  if (departements.length === 0) {
+    $('chargement').textContent = 'Impossible de charger les départements. Rechargez la page.';
+  }
 }
