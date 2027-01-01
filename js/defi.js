@@ -56,5 +56,5 @@ export function tempsRestant(date = new Date()) {
 export function texteAPartager(titre, scores, adresse) {
   const total = scores.reduce((somme, score) => somme + score, 0);
   const carres = scores.map((score) => CARRES[niveau(score)]).join('');
-  return `Géo-dessin, ${titre}\n${carres} ${total}/${scores.length * 100}\n${adresse}`;
+  return `Geografix, ${titre}\n${carres} ${total}/${scores.length * 100}\n${adresse}`;
 }

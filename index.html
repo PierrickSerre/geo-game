@@ -3,8 +3,20 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <title>Géo-dessin : les départements de mémoire</title>
-  <meta name="description" content="Dessinez de mémoire le contour des départements français.">
+  <title>Geografix : dessinez la France de mémoire</title>
+  <meta name="description" content="Dessinez de mémoire le contour des départements français. Un nouveau défi chaque jour.">
+  <!-- Aperçu du lien dans les messageries et les réseaux : adresses complètes obligatoires. -->
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="Geografix">
+  <meta property="og:locale" content="fr_FR">
+  <meta property="og:title" content="Geografix : dessinez la France de mémoire">
+  <meta property="og:description" content="5 départements, un seul trait chacun. Un nouveau défi chaque jour !">
+  <meta property="og:url" content="https://pierrickserre.github.io/geografix/">
+  <meta property="og:image" content="https://pierrickserre.github.io/geografix/apercu.jpg">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="Carte de France en relief, un département soulevé">
+  <meta name="twitter:card" content="summary_large_image">
   <meta name="theme-color" content="#072238">
   <link rel="icon" type="image/svg+xml" href="icone.svg">
   <link rel="preload" href="polices/rubik.woff2" as="font" type="font/woff2" crossorigin>
@@ -12,17 +24,17 @@
   <!-- À chaque mise en ligne, augmenter partout le numéro ?v= ci-dessous : les
        navigateurs rechargent alors tous les fichiers ensemble, au lieu de
        mélanger d'anciennes versions en cache avec les nouvelles. -->
-  <link rel="stylesheet" href="style.css?v=4">
+  <link rel="stylesheet" href="style.css?v=5">
   <script type="importmap">
     {
       "imports": {
-        "./js/animation.js": "./js/animation.js?v=4",
-        "./js/carte.js": "./js/carte.js?v=4",
-        "./js/defi.js": "./js/defi.js?v=4",
-        "./js/dessin.js": "./js/dessin.js?v=4",
-        "./js/geo.js": "./js/geo.js?v=4",
-        "./js/progression.js": "./js/progression.js?v=4",
-        "./js/score.js": "./js/score.js?v=4"
+        "./js/animation.js": "./js/animation.js?v=5",
+        "./js/carte.js": "./js/carte.js?v=5",
+        "./js/defi.js": "./js/defi.js?v=5",
+        "./js/dessin.js": "./js/dessin.js?v=5",
+        "./js/geo.js": "./js/geo.js?v=5",
+        "./js/progression.js": "./js/progression.js?v=5",
+        "./js/score.js": "./js/score.js?v=5"
       }
     }
   </script>
@@ -35,11 +47,11 @@
       }
     }, true);
   </script>
-  <script type="module" src="js/jeu.js?v=4"></script>
+  <script type="module" src="js/jeu.js?v=5"></script>
 </head>
 <body data-ecran="accueil">
   <header class="barre">
-    <h1 class="logo"><img src="icone.svg" alt="" width="36" height="36"><span>Géo-dessin</span></h1>
+    <h1 class="logo"><img src="icone.svg" alt="" width="36" height="36"><span>Geografix</span></h1>
     <div id="tableau" class="tableau" hidden>
       <ol id="pastilles" class="pastilles" aria-label="Scores de la partie"></ol>
       <p class="points"><span id="points">0</span> pts</p>

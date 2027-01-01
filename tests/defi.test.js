@@ -45,6 +45,6 @@ test('temps restant avant minuit', () => {
 test('texte à partager', () => {
   assert.equal(
     texteAPartager('défi n° 12', [90, 50, 10, 75, 44], 'https://exemple.fr/'),
-    'Géo-dessin, défi n° 12\n🟩🟨🟥🟩🟥 269/500\nhttps://exemple.fr/',
+    'Geografix, défi n° 12\n🟩🟨🟥🟩🟥 269/500\nhttps://exemple.fr/',
   );
 });

@@ -1,9 +1,9 @@
-# Géo-dessin
+# Geografix
 
 Un jeu web de géographie : dessinez de mémoire le contour des départements
 français, le jeu note la précision de votre tracé.
 
-**Jouer : https://pierrickserre.github.io/geo-game/**
+**Jouer : https://pierrickserre.github.io/geografix/**
 
 ## Règles
 
