@@ -1,0 +1,114 @@
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import test from 'node:test';
+import { mainRing } from '../js/geo.js';
+import { shortestPath, search, createRun, routesText, findNeighbors } from '../js/route.js';
+
+const geojson = JSON.parse(readFileSync(new URL('../data/departments.geojson', import.meta.url)));
+const departments = geojson.features
+  .map(({ properties: { code, nom: name }, geometry }) => ({ code, name, ring: mainRing(geometry) }))
+  .sort((a, b) => (a.code < b.code ? -1 : 1));
+const neighbors = findNeighbors(departments);
+
+// Reproducible randomness.
+function seeded(seed) {
+  let x = seed;
+  return () => { x = (x * 16807) % 2147483647; return x / 2147483647; };
+}
+
+test('neighbors match the real map', () => {
+  const de = (code) => [...neighbors.get(code)].sort().join(' ');
+  assert.equal(de('29'), '22 56');
+  assert.equal(de('13'), '30 83 84');
+  assert.equal(de('75'), '92 93 94');
+  assert.equal(de('63'), '03 15 19 23 42 43');
+  assert.equal(de('2A'), '2B');
+  for (const [code, list] of neighbors) for (const v of list) assert.ok(neighbors.get(v).has(code));
+});
+
+test('the path is the shortest, and Corsica is isolated', () => {
+  assert.deepEqual(shortestPath(neighbors, '29', '35').length, 3);
+  assert.deepEqual(shortestPath(neighbors, '06', '13'), ['06', '83', '13']);
+  assert.equal(shortestPath(neighbors, '83', '2A'), null);
+  // A department already named is preferred.
+  assert.deepEqual(shortestPath(neighbors, '29', '35', new Set(['56'])), ['29', '56', '35']);
+  assert.deepEqual(shortestPath(neighbors, '29', '35', new Set(['22'])), ['29', '22', '35']);
+});
+
+test('a perfect route gives one try back, and routes get longer', () => {
+  for (let seed = 1; seed <= 5; seed++) {
+    const run = createRun(departments, { random: seeded(seed) });
+    for (let n = 0; n < 16; n++) {
+      assert.equal(run.minimum, Math.min(2 + Math.floor(n / 2), 8));
+      assert.equal(run.tries, 4 + n + run.minimum);
+      for (const code of run.missing()) assert.equal(run.guess(code), 'good');
+      assert.ok(run.linked && run.isPerfect() && !run.lost);
+      assert.equal(run.tries, 5 + n);
+      assert.equal(run.completed, n + 1);
+      run.next();
+    }
+  }
+});
+
+test('uncounted tries and wrong tries', () => {
+  const run = createRun(departments, { random: seeded(3) });
+  const { tries } = run;
+  assert.equal(run.guess(run.start), 'already');
+  assert.equal(run.guess('2A'), 'isolated');
+  assert.equal(run.tries, tries);
+  const useful = new Set(run.bestRoute());
+  for (const { code } of departments) {
+    if (run.lost) break;
+    const gap = shortestPath(neighbors, run.start, code)?.length ?? 0;
+    if (!useful.has(code) && gap > 7) assert.equal(run.guess(code), 'far');
+  }
+  assert.ok(run.lost && !run.linked);
+  assert.equal(run.tries, 0);
+  assert.equal(run.completed, 0);
+  assert.equal(run.missing().length, run.minimum);
+});
+
+test('the spare tries are a setting, and a run can end before they run out', () => {
+  for (const spare of [2, 8]) {
+    const run = createRun(departments, { spare, random: seeded(4) });
+    assert.equal(run.tries, spare + run.minimum);
+    run.giveUp();
+    assert.ok(run.lost && !run.linked && !run.canHint());
+    assert.equal(run.missing().length, run.minimum);
+  }
+});
+
+test('the hint costs two tries and prevents a perfect route', () => {
+  const run = createRun(departments, { random: seeded(8) });
+  const { tries } = run;
+  while (run.canHint() && !run.linked) run.hint();
+  assert.ok(run.linked);
+  assert.equal(run.tries, tries - 2 * run.minimum);
+  assert.ok(!run.isPerfect() && !run.canHint());
+});
+
+test('the search accepts accents, hyphens, numbers and partial names', () => {
+  const exact = (input) => search(departments, input).exact?.code ?? null;
+  const names = (input) => search(departments, input).suggestions.map((d) => d.name);
+  assert.equal(exact('cote dor'), '21');
+  assert.equal(exact("Côte-d'Or"), '21');
+  assert.equal(exact('LOIRE'), '42'); // and not Loire-Atlantique
+  assert.equal(exact('belfort'), '90');
+  assert.equal(exact('2a'), '2A');
+  assert.equal(exact('35'), '35');
+  assert.equal(exact('haute'), null);
+  assert.equal(exact('xyz'), null);
+  assert.equal(exact('  '), null);
+  assert.equal(names('loire')[0], 'Loire');
+  assert.equal(names('savoie')[0], 'Savoie');
+  assert.ok(names('sav').includes('Haute-Savoie'));
+  for (const { code, name } of departments) {
+    assert.equal(exact(name), code);
+    assert.equal(exact(code), code);
+  }
+});
+
+test('the shared text agrees with the count', () => {
+  assert.match(routesText(1, 'URL'), /1 trajet d'affilée/);
+  assert.match(routesText(4, 'URL'), /4 trajets d'affilée.*\nURL$/);
+});

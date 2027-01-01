@@ -1,75 +1,75 @@
-// Comparaison de deux contours. Fonctions pures, sans accès à la page.
-// Seule la forme compte, ni la taille ni la position. La rotation compte.
+// Compares two outlines. Pure functions, no access to the page. Only the shape matters, not the
+// size or the position. Rotation matters.
 
-const NB_POINTS = 200;
+const POINT_COUNT = 200;
 
-// Barème, à ajuster ici. L'écart est la distance moyenne entre les deux
-// contours, 1 étant le rayon moyen de la forme. Repères mesurés sur les
-// 96 départements : très bon dessin 0,03 ; dessin correct 0,10 ; cercle 0,17.
-const ECART_PARFAIT = 0.045; // jusqu'à cet écart : 100
-const ECART_NUL = 0.26;      // à partir de cet écart : 0
+// Scale, to be tuned here. The gap is the mean distance between the two outlines, 1 being the mean
+// radius of the shape. Measured on the 96 departments: very good drawing 0.03; decent drawing 0.10;
+// circle 0.17.
+const PERFECT_GAP = 0.045; // up to this gap: 100
+const ZERO_GAP = 0.26;      // from this gap on: 0
 
-// Renvoie le score (entier de 0 à 100), l'écart, et les deux contours
-// normalisés, à superposer : l'écart affiché est celui qui est noté.
-export function comparer(trace, modele) {
-  const a = normaliser(reechantillonner(trace));
-  const b = normaliser(reechantillonner(modele));
-  const ecart = (distanceMoyenne(a, b) + distanceMoyenne(b, a)) / 2;
-  return { score: convertirEnScore(ecart), ecart, trace: a, modele: b };
+// Returns the score (integer from 0 to 100), the gap, and both normalized outlines, ready to
+// overlay: the gap shown is the one being scored.
+export function compare(trace, model) {
+  const a = normalize(resample(trace));
+  const b = normalize(resample(model));
+  const gap = (meanDistance(a, b) + meanDistance(b, a)) / 2;
+  return { score: toScore(gap), gap, trace: a, model: b };
 }
 
-export function convertirEnScore(ecart) {
-  const reussite = (ECART_NUL - ecart) / (ECART_NUL - ECART_PARFAIT);
-  return Math.round(100 * Math.min(1, Math.max(0, reussite)));
+export function toScore(gap) {
+  const success = (ZERO_GAP - gap) / (ZERO_GAP - PERFECT_GAP);
+  return Math.round(100 * Math.min(1, Math.max(0, success)));
 }
 
-// Niveau associé à un score, qui donne sa couleur dans l'interface.
-export const niveau = (score) => (score >= 75 ? 'haut' : score >= 45 ? 'moyen' : 'bas');
+// Level of a score, which sets its color in the interface.
+export const level = (score) => (score >= 75 ? 'high' : score >= 45 ? 'medium' : 'low');
 
-// Points équidistants le long du contour fermé.
-export function reechantillonner(contour, nombre = NB_POINTS) {
-  const cumuls = [0]; // distance parcourue à chaque sommet
-  contour.forEach((point, i) => {
-    cumuls.push(cumuls[i] + distance(point, contour[(i + 1) % contour.length]));
+// Evenly spaced points along the closed outline.
+export function resample(outline, count = POINT_COUNT) {
+  const lengths = [0]; // distance covered at each vertex
+  outline.forEach((point, i) => {
+    lengths.push(lengths[i] + distance(point, outline[(i + 1) % outline.length]));
   });
-  const perimetre = cumuls.at(-1);
+  const perimeter = lengths.at(-1);
 
   const points = [];
   let i = 0;
-  for (let k = 0; k < nombre; k++) {
-    const cible = (k * perimetre) / nombre;
-    while (cumuls[i + 1] < cible) i++;
-    const [x1, y1] = contour[i];
-    const [x2, y2] = contour[(i + 1) % contour.length];
-    const t = (cible - cumuls[i]) / (cumuls[i + 1] - cumuls[i] || 1);
+  for (let k = 0; k < count; k++) {
+    const target = (k * perimeter) / count;
+    while (lengths[i + 1] < target) i++;
+    const [x1, y1] = outline[i];
+    const [x2, y2] = outline[(i + 1) % outline.length];
+    const t = (target - lengths[i]) / (lengths[i + 1] - lengths[i] || 1);
     points.push([x1 + t * (x2 - x1), y1 + t * (y2 - y1)]);
   }
   return points;
 }
 
-// Centre sur le centroïde et ramène le rayon quadratique moyen à 1.
-export function normaliser(points) {
-  const moyenne = (valeurs) => valeurs.reduce((s, v) => s + v, 0) / valeurs.length;
-  const cx = moyenne(points.map((p) => p[0]));
-  const cy = moyenne(points.map((p) => p[1]));
-  const rayon = Math.sqrt(moyenne(points.map(([x, y]) => (x - cx) ** 2 + (y - cy) ** 2)));
-  return points.map(([x, y]) => [(x - cx) / rayon, (y - cy) / rayon]);
+// Centers on the centroid and scales the root mean square radius to 1.
+export function normalize(points) {
+  const mean = (values) => values.reduce((s, v) => s + v, 0) / values.length;
+  const cx = mean(points.map((p) => p[0]));
+  const cy = mean(points.map((p) => p[1]));
+  const radius = Math.sqrt(mean(points.map(([x, y]) => (x - cx) ** 2 + (y - cy) ** 2)));
+  return points.map(([x, y]) => [(x - cx) / radius, (y - cy) / radius]);
 }
 
-// Distance moyenne des points au segment le plus proche du contour.
-function distanceMoyenne(points, contour) {
-  let somme = 0;
+// Mean distance from the points to the nearest segment of the outline.
+function meanDistance(points, outline) {
+  let sum = 0;
   for (const point of points) {
     let min = Infinity;
-    contour.forEach((debut, i) => {
-      min = Math.min(min, distanceAuSegment(point, debut, contour[(i + 1) % contour.length]));
+    outline.forEach((start, i) => {
+      min = Math.min(min, distanceToSegment(point, start, outline[(i + 1) % outline.length]));
     });
-    somme += min;
+    sum += min;
   }
-  return somme / points.length;
+  return sum / points.length;
 }
 
-function distanceAuSegment(point, [x1, y1], [x2, y2]) {
+function distanceToSegment(point, [x1, y1], [x2, y2]) {
   const dx = x2 - x1;
   const dy = y2 - y1;
   const projection = ((point[0] - x1) * dx + (point[1] - y1) * dy) / (dx * dx + dy * dy || 1);

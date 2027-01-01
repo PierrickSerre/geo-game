@@ -1,15 +1,15 @@
-/* Une France en relief posée sur l'océan. */
+/* A raised France set on the ocean. */
 
 @font-face {
   font-family: Rubik;
-  src: url("polices/rubik.woff2") format("woff2");
+  src: url("fonts/rubik.woff2") format("woff2");
   font-weight: 300 900;
   font-display: swap;
 }
 
 @font-face {
   font-family: Rubik;
-  src: url("polices/rubik-italique.woff2") format("woff2");
+  src: url("fonts/rubik-italic.woff2") format("woff2");
   font-weight: 300 900;
   font-style: italic;
   font-display: swap;
@@ -17,45 +17,45 @@
 
 :root {
   color-scheme: dark;
-  --abysse: #051827;
-  --mer: #0d4a70;
-  --ecume: #8be3ef;
-  --panneau: rgb(6 30 49 / 72%);
-  --filet: rgb(160 220 245 / 20%);
-  --texte: #f4fafc;
-  --texte-doux: #b3cfdd;
+  --abyss: #051827;
+  --sea: #0d4a70;
+  --foam: #8be3ef;
+  --panel: rgb(6 30 49 / 72%);
+  --line: rgb(160 220 245 / 20%);
+  --text: #f4fafc;
+  --text-soft: #b3cfdd;
 
-  --soleil: #ffc93d;
-  --soleil-ombre: #c48612;
-  --sur-soleil: #2b1c00;
+  --sun: #ffc93d;
+  --sun-shadow: #c48612;
+  --on-sun: #2b1c00;
 
-  --terre-0: #9ed463;
-  --terre-1: #86c556;
-  --terre-2: #b6e07a;
-  --terre-3: #74b650;
-  --terre-4: #a9d98a;
+  --land-0: #9ed463;
+  --land-1: #86c556;
+  --land-2: #b6e07a;
+  --land-3: #74b650;
+  --land-4: #a9d98a;
 
-  /* Départements pas encore dessinés, quand la progression est affichée. */
-  --vierge-0: #5b8597;
-  --vierge-1: #517a8d;
-  --vierge-2: #6791a2;
-  --vierge-3: #487084;
-  --vierge-4: #61898f;
+  /* Departments not drawn yet, when progress is shown. */
+  --blank-0: #5b8597;
+  --blank-1: #517a8d;
+  --blank-2: #6791a2;
+  --blank-3: #487084;
+  --blank-4: #61898f;
 
-  --papier: #fbfdfb;
-  --quadrillage: #dfeaf0;
+  --paper: #fbfdfb;
+  --grid: #dfeaf0;
   --trace: #1565d8;
-  --trace-fond: rgb(21 101 216 / 16%);
-  --modele: #e8432c;
-  --modele-fond: rgb(232 67 44 / 14%);
+  --trace-fill: rgb(21 101 216 / 16%);
+  --model: #e8432c;
+  --model-fill: rgb(232 67 44 / 14%);
 
-  --adverse: #8a35c9;
-  --adverse-fond: rgb(138 53 201 / 10%);
-  --adverse-clair: #cf9bff; /* sur fond sombre */
+  --rival: #8a35c9;
+  --rival-fill: rgb(138 53 201 / 10%);
+  --rival-light: #cf9bff; /* on a dark background */
 
-  --haut: #7ee081;
-  --moyen: #ffc93d;
-  --bas: #ff8a75;
+  --high: #7ee081;
+  --medium: #ffc93d;
+  --low: #ff8a75;
 }
 
 * {
@@ -73,16 +73,23 @@ body {
   min-height: 100dvh;
   margin: 0;
   overflow-x: clip;
-  background: radial-gradient(120% 90% at 60% 45%, var(--mer), var(--abysse) 85%) fixed var(--abysse);
-  color: var(--texte);
+  background: radial-gradient(120% 90% at 60% 45%, var(--sea), var(--abyss) 85%) fixed var(--abyss);
+  color: var(--text);
   font-family: Rubik, system-ui, sans-serif;
   line-height: 1.45;
 }
 
 h1,
 h2,
+h3,
 p {
   margin: 0;
+}
+
+h3 {
+  font-size: 1.25rem;
+  font-style: italic;
+  font-weight: 800;
 }
 
 h2,
@@ -100,8 +107,8 @@ a {
   color: inherit;
 }
 
-/* Lu par les lecteurs d'écran, invisible à l'écran. */
-.lecteur-ecran {
+/* Read by screen readers, invisible on screen. */
+.sr-only {
   position: absolute;
   width: 1px;
   height: 1px;
@@ -110,40 +117,40 @@ a {
   white-space: nowrap;
 }
 
-/* Boutons : une touche en relief qui s'enfonce. */
+/* Buttons: a raised key that sinks when pressed. */
 
 button {
-  --touche: #1d5f88;
-  --touche-ombre: #0c3a57;
+  --key: #1d5f88;
+  --key-shadow: #0c3a57;
   min-height: 3rem;
   padding: 0 1.4rem;
   border: 0;
   border-radius: 0.9rem;
-  background: var(--touche);
-  box-shadow: 0 4px 0 var(--touche-ombre), 0 10px 20px rgb(0 0 0 / 22%);
-  color: var(--texte);
+  background: var(--key);
+  box-shadow: 0 4px 0 var(--key-shadow), 0 10px 20px rgb(0 0 0 / 22%);
+  color: var(--text);
   font: inherit;
   font-weight: 700;
   cursor: pointer;
-  touch-action: manipulation; /* pas de zoom au double appui */
+  touch-action: manipulation; /* no zoom on double tap */
   transition: transform 0.12s, box-shadow 0.12s, filter 0.12s;
 }
 
-button.principal {
-  --touche: var(--soleil);
-  --touche-ombre: var(--soleil-ombre);
-  color: var(--sur-soleil);
+button.primary {
+  --key: var(--sun);
+  --key-shadow: var(--sun-shadow);
+  color: var(--on-sun);
 }
 
 button:hover:not(:disabled) {
   filter: brightness(1.08);
   transform: translateY(-2px);
-  box-shadow: 0 6px 0 var(--touche-ombre), 0 14px 24px rgb(0 0 0 / 26%);
+  box-shadow: 0 6px 0 var(--key-shadow), 0 14px 24px rgb(0 0 0 / 26%);
 }
 
 button:active:not(:disabled) {
   transform: translateY(4px);
-  box-shadow: 0 0 0 var(--touche-ombre), 0 2px 6px rgb(0 0 0 / 30%);
+  box-shadow: 0 0 0 var(--key-shadow), 0 2px 6px rgb(0 0 0 / 30%);
 }
 
 button:disabled {
@@ -162,7 +169,7 @@ button svg {
   stroke-linejoin: round;
 }
 
-button.discret {
+button.subtle {
   display: grid;
   place-items: center;
   width: 2.75rem;
@@ -170,22 +177,22 @@ button.discret {
   padding: 0;
   background: transparent;
   box-shadow: none;
-  color: var(--texte-doux);
+  color: var(--text-soft);
 }
 
 :focus-visible {
-  outline: 3px solid var(--ecume);
+  outline: 3px solid var(--foam);
   outline-offset: 3px;
 }
 
-/* Titres qui reçoivent le focus par le code, sans être interactifs. */
+/* Headings focused by the code, without being interactive. */
 [tabindex="-1"]:focus {
   outline: none;
 }
 
-/* Barre du haut */
+/* Top bar */
 
-.barre {
+.topbar {
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -199,15 +206,100 @@ button.discret {
   align-items: center;
   gap: 0.6rem;
   font-size: 1.4rem;
+  text-decoration: none;
 }
 
-.tableau {
+/* Main navigation: in the top bar, or at the bottom of the screen on phones. Hidden while playing. */
+.nav {
+  display: flex;
+  gap: 0.25rem;
+}
+
+.nav a {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-height: 2.75rem;
+  padding: 0 1rem;
+  border-radius: 0.9rem;
+  color: var(--text-soft);
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.nav a:hover {
+  color: var(--text);
+}
+
+.nav a[aria-current] {
+  background: rgb(139 227 239 / 14%);
+  color: var(--text);
+}
+
+.nav svg {
+  width: 1.25rem;
+  height: 1.25rem;
+  fill: none;
+  stroke: currentcolor;
+  stroke-width: 2.25;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.nav a[aria-current] svg {
+  color: var(--sun);
+}
+
+:is([data-screen="round"], [data-screen="route"]) .nav {
+  display: none;
+}
+
+@media (max-width: 40rem) {
+  .nav {
+    position: fixed;
+    bottom: 0;
+    left: 0;
+    z-index: 2;
+    width: 100%;
+    gap: 0;
+    padding: 0.3rem 0.4rem max(0.3rem, env(safe-area-inset-bottom));
+    border-top: 1px solid var(--line);
+    background: #06223a;
+  }
+
+  .nav a {
+    flex: 1;
+    flex-direction: column;
+    justify-content: center;
+    gap: 0.1rem;
+    min-height: 3.1rem;
+    padding: 0;
+    font-size: 0.75rem;
+    white-space: nowrap;
+  }
+
+  .nav svg {
+    width: 1.5rem;
+    height: 1.5rem;
+  }
+
+  html {
+    scroll-padding-bottom: 5rem;
+  }
+
+  /* Room for the navigation, which covers the bottom of the page. */
+  body:not([data-screen="round"], [data-screen="route"]) {
+    padding-bottom: calc(3.8rem + env(safe-area-inset-bottom));
+  }
+}
+
+.scoreboard {
   display: flex;
   align-items: center;
   gap: clamp(0.5rem, 2vw, 1.25rem);
 }
 
-.pastilles {
+.dots {
   display: flex;
   gap: 0.35rem;
   margin: 0;
@@ -215,30 +307,41 @@ button.discret {
   list-style: none;
 }
 
-.pastilles li {
+.dots li {
   display: grid;
   place-items: center;
   width: 2.1rem;
   height: 2.1rem;
-  border: 2px solid var(--filet);
+  border: 2px solid var(--line);
   border-radius: 50%;
   font-size: 0.8rem;
   font-weight: 700;
 }
 
-.pastilles .en-cours {
-  border-color: var(--soleil);
+.dots .current {
+  border-color: var(--sun);
   box-shadow: 0 0 0 4px rgb(255 201 61 / 20%);
 }
 
-.pastilles [data-niveau] {
+.dots [data-level] {
   border-color: transparent;
   color: #0b2233;
 }
 
-.pastilles [data-niveau="haut"] { background: var(--haut); }
-.pastilles [data-niveau="moyen"] { background: var(--moyen); }
-.pastilles [data-niveau="bas"] { background: var(--bas); }
+.dots [data-level="high"] { background: var(--high); }
+.dots [data-level="medium"] { background: var(--medium); }
+.dots [data-level="low"] { background: var(--low); }
+
+/* Long game: small dots, without the scores. */
+.dots.many {
+  gap: 0.3rem;
+}
+
+.dots.many li {
+  width: 0.85rem;
+  height: 0.85rem;
+  font-size: 0;
+}
 
 .points {
   font-weight: 700;
@@ -254,114 +357,181 @@ main {
 
 footer {
   padding: 0.5rem clamp(1rem, 3vw, 2.5rem) 0.75rem;
-  color: var(--texte-doux);
+  color: var(--text-soft);
   font-size: 0.75rem;
 }
 
-[data-ecran="manche"] footer,
-[data-ecran="trajet"] footer {
+[data-screen="round"] footer,
+[data-screen="route"] footer {
   display: none;
 }
 
-/* Téléphone : pendant une manche, la barre ne garde que l'icône du logo. */
+/* Phone: during a round, the bar only keeps the logo icon. */
 @media (max-width: 40rem) {
-  :is([data-ecran="manche"], [data-ecran="trajet"]) .logo span {
+  :is([data-screen="round"], [data-screen="route"]) .logo span {
     position: absolute;
     clip-path: inset(50%);
   }
 
-  .pastilles {
+  .dots {
     gap: 0.25rem;
   }
 
-  .pastilles li {
+  .dots li {
     width: 1.9rem;
     height: 1.9rem;
   }
 }
 
 @media (max-width: 23rem) {
-  .barre {
+  .topbar {
     gap: 0.4rem;
     padding-right: 0.25rem;
   }
 
-  .tableau {
+  .scoreboard {
     gap: 0.35rem;
   }
 
-  .pastilles {
+  .dots {
     gap: 0.2rem;
   }
 
-  .pastilles li {
+  .dots li {
     width: 1.7rem;
     height: 1.7rem;
     font-size: 0.7rem;
   }
+
+  .dots.many {
+    gap: 0.2rem;
+  }
+
+  .dots.many li {
+    width: 0.6rem;
+    height: 0.6rem;
+  }
 }
 
-/* En duel, les deux totaux prennent la place du logo sur téléphone. */
+/* In a duel, both totals take the place of the logo on phones. */
 @media (max-width: 30rem) {
-  body[data-ecran="manche"] .barre:has(#unite[hidden]) .logo img {
+  body[data-screen="round"] .topbar:has(#unit[hidden]) .logo img {
     display: none;
   }
 
-  body[data-ecran="manche"] .barre:has(#unite[hidden]) .pastilles {
+  body[data-screen="round"] .topbar:has(#unit[hidden]) .dots {
     gap: 0.2rem;
   }
 }
 
-/* Accueil */
-
-#accueil {
-  display: grid;
-  align-content: start;
-  gap: 0.75rem;
+/* Loading or error message, above everything. */
+.notice {
+  position: fixed;
+  bottom: 5rem;
+  left: 50%;
+  z-index: 3;
+  width: max-content;
+  max-width: calc(100vw - 2rem);
+  padding: 0.6rem 1.1rem;
+  border: 1px solid var(--line);
+  border-radius: 1rem;
+  background: #0a2c45;
+  box-shadow: 0 14px 30px rgb(0 0 0 / 40%);
+  font-weight: 500;
+  text-align: center;
+  transform: translateX(-50%);
 }
 
-.carte {
+.notice:empty {
+  display: none;
+}
+
+/* Confirmation window */
+
+.dialog {
+  width: min(26rem, 100vw - 2rem);
+  padding: 0;
+  border: 1px solid var(--line);
+  border-radius: 1.6rem;
+  background: radial-gradient(120% 140% at 50% 0%, #125a82, #0a2c45 75%);
+  box-shadow: 0 24px 60px rgb(0 0 0 / 50%);
+  color: var(--text);
+}
+
+.dialog[open] {
+  animation: appear 0.2s ease-out;
+}
+
+.dialog::backdrop {
+  background: rgb(3 14 24 / 70%);
+}
+
+@keyframes appear {
+  from { opacity: 0; transform: translateY(1rem) scale(0.96); }
+}
+
+.dialog-content {
+  display: grid;
+  gap: 0.6rem;
+  padding: 1.6rem 1.4rem 1.5rem;
+  text-align: center;
+}
+
+.dialog h2 {
+  font-size: 1.7rem;
+}
+
+.dialog p {
+  color: var(--text-soft);
+  text-wrap: balance;
+}
+
+.dialog .actions {
+  margin-top: 0.7rem;
+}
+
+/* Raised map */
+
+.map {
   display: block;
   width: 100%;
-  height: 36vh;
-  height: 36dvh;
   overflow: visible;
-  animation: flotter 7s ease-in-out infinite alternate;
+  animation: float 7s ease-in-out infinite alternate;
 }
 
-@keyframes flotter {
+@keyframes float {
   to { transform: translateY(10px); }
 }
 
-.haut-fond {
+.shoal {
   fill: none;
-  stroke: var(--ecume);
+  stroke: var(--foam);
   stroke-opacity: 0.1;
   stroke-linejoin: round;
 }
 
-.falaise {
+.cliff {
   pointer-events: none;
 }
 
-.departement {
-  fill: var(--terre);
+.department {
+  fill: var(--land);
   transition: fill 0.5s;
   stroke: rgb(40 84 35 / 55%);
   stroke-width: 1.6;
   stroke-linejoin: round;
 }
 
-.progression .departement {
-  fill: var(--vierge);
+.with-progress .department {
+  fill: var(--blank);
   stroke: rgb(12 42 60 / 55%);
 }
 
-.carte [data-niveau="haut"] { fill: var(--haut); }
-.carte [data-niveau="moyen"] { fill: var(--moyen); }
-.carte [data-niveau="bas"] { fill: var(--bas); }
+.map [data-level="high"] { fill: var(--high); }
+.map [data-level="medium"] { fill: var(--medium); }
+.map [data-level="low"] { fill: var(--low); }
 
-.littoral {
+.coastline {
   fill: none;
   stroke: #eafbd0;
   stroke-width: 3;
@@ -369,26 +539,26 @@ footer {
   pointer-events: none;
 }
 
-.souleve {
+.raised {
   pointer-events: none;
 }
 
-.souleve .dessus {
+.raised .surface {
   stroke: #fff;
   stroke-width: 3;
   stroke-linejoin: round;
 }
 
-.souleve .dessus:not([data-niveau]) {
-  fill: var(--soleil);
+.raised .surface:not([data-level]) {
+  fill: var(--sun);
 }
 
-/* En mode progression, le jaune veut dire « score moyen ». */
-.progression .souleve .dessus:not([data-niveau]) {
+/* When progress is shown, yellow means "medium score". */
+.with-progress .raised .surface:not([data-level]) {
   fill: #a9cad6;
 }
 
-.souleve text {
+.raised text {
   fill: #fff;
   stroke: #06243a;
   stroke-width: 9;
@@ -400,328 +570,765 @@ footer {
   text-anchor: middle;
 }
 
-.menu {
+@media (max-width: 40rem) {
+  .raised text {
+    font-size: 58px;
+    stroke-width: 13;
+  }
+}
+
+/* Overlaid outlines, on paper */
+
+.thumb path {
+  stroke-linejoin: round;
+  stroke-width: 2;
+  vector-effect: non-scaling-stroke;
+}
+
+.thumb .trace {
+  fill: var(--trace-fill);
+  stroke: var(--trace);
+}
+
+.thumb .rival {
+  fill: var(--rival-fill);
+  stroke: var(--rival);
+}
+
+.thumb .model {
+  fill: var(--model-fill);
+  stroke: var(--model);
+}
+
+/* Grid paper: ten squares per side. */
+.paper .thumb,
+#drawing {
+  background:
+    linear-gradient(var(--grid) 1px, transparent 1px) 0 -1px / 100% 10%,
+    linear-gradient(90deg, var(--grid) 1px, transparent 1px) -1px 0 / 10% 100%,
+    var(--paper);
+}
+
+/* Texts and buttons shared by the pages */
+
+.chip {
+  justify-self: start;
+  padding: 0.3rem 0.8rem;
+  border-radius: 2rem;
+  background: rgb(139 227 239 / 14%);
+  color: var(--foam);
+  font-size: 0.9rem;
+  font-weight: 700;
+}
+
+.lead {
+  max-width: 34rem;
+  color: var(--text-soft);
+  text-wrap: pretty;
+}
+
+button.play {
+  justify-self: start;
+  min-width: 13rem;
+  min-height: 3.6rem;
+  font-size: 1.25rem;
+  font-style: italic;
+  font-weight: 800;
+}
+
+/* Home: the daily challenge, then one card per mode */
+
+.home {
   display: grid;
-  gap: 0.9rem;
+  align-content: start;
+  gap: 1rem;
   width: 100%;
-  max-width: 27rem;
+  max-width: 80rem;
   margin: 0 auto;
 }
 
-.accroche {
-  font-size: clamp(1.75rem, 7vw, 2rem);
+.hero {
+  display: grid;
+  gap: 0.5rem;
+}
+
+.hero .map {
+  order: -1;
+  height: 32vh;
+  height: 32dvh;
+}
+
+.daily-card {
+  position: relative; /* above the halo of the map */
+  display: grid;
+  gap: 0.75rem;
+  padding: 1.25rem 1.25rem 1.5rem;
+  border: 1px solid var(--line);
+  border-radius: 1.6rem;
+  background: radial-gradient(120% 130% at 85% 0%, #17769f, #0a3a5b 75%);
+}
+
+.hero h2 {
+  font-size: clamp(1.9rem, 4.6vw, 3.6rem);
   text-wrap: balance;
 }
 
-.mode {
+.hero .lead {
+  color: #d3e8f1;
+}
+
+.cards {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.9rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.card {
+  --tone: #1a6390;
+  position: relative;
   display: flex;
-  align-items: center;
-  gap: 1rem;
-  min-height: 4.1rem;
-  padding: 0.5rem 1.2rem;
-  border-radius: 1.1rem;
-  font-size: 0.95rem;
-  font-weight: 500;
+  flex-direction: column;
+  height: 100%;
+  overflow: hidden;
+  border-radius: 1.3rem;
+  background: color-mix(in srgb, var(--tone) 55%, #06223a);
+  box-shadow: 0 4px 0 color-mix(in srgb, var(--tone) 40%, #031220), 0 12px 24px rgb(0 0 0 / 22%);
+  text-decoration: none;
+  transition: transform 0.15s, box-shadow 0.15s, filter 0.15s;
+}
+
+a.card:hover {
+  filter: brightness(1.1);
+  transform: translateY(-4px);
+  box-shadow: 0 8px 0 color-mix(in srgb, var(--tone) 40%, #031220), 0 18px 30px rgb(0 0 0 / 28%);
+}
+
+a.card:active {
+  transform: translateY(3px);
+  box-shadow: 0 1px 0 color-mix(in srgb, var(--tone) 40%, #031220);
+}
+
+.card.route { --tone: #0f8f7a; }
+.card.duel { --tone: #7f3cc0; }
+.card.soon { --tone: #3a5a70; }
+
+.card-art {
+  position: relative;
+  display: grid;
+  place-items: center;
+  height: clamp(6.5rem, 17vh, 10rem);
+  overflow: hidden;
+  background: radial-gradient(circle at 50% 30%, color-mix(in srgb, var(--tone) 80%, white), var(--tone) 75%);
+}
+
+/* A sheet of paper lying on the card. */
+.card-art .thumb {
+  width: clamp(8rem, 22vh, 12.5rem);
+  max-width: 78%;
+  margin-top: 2.5rem;
+  border-radius: 0.6rem;
+  box-shadow: 0 8px 20px rgb(0 0 0 / 35%);
+  transform: rotate(-7deg);
+  transition: transform 0.25s;
+}
+
+.card.duel .thumb {
+  transform: rotate(6deg);
+}
+
+a.card:hover .thumb {
+  transform: rotate(0) translateY(-0.5rem);
+}
+
+/* The illustration is not placed in the grid of a game. */
+.art .route-map,
+.card-art .route-map {
+  grid-area: auto;
+}
+
+/* The view is framed on the route; the rest of the map fills the card. */
+.card-art .route-map {
+  position: absolute;
+  inset: 0;
+}
+
+/* Unreadable at this size. */
+.card-art text {
+  visibility: hidden;
+}
+
+.card.soon {
+  color: var(--text-soft);
+  box-shadow: none;
+}
+
+.soon .card-art {
+  color: rgb(255 255 255 / 35%);
+  font-size: 4.5rem;
+  font-style: italic;
+  font-weight: 800;
+}
+
+.card-text {
+  display: grid;
+  gap: 0.1rem;
+  padding: 0.75rem 0.9rem 0.9rem;
+  font-size: 0.9rem;
   line-height: 1.3;
-  text-align: left;
 }
 
-.mode svg {
-  width: 2rem;
-  height: 2rem;
-}
-
-.mode strong {
-  display: block;
+.card-text strong {
   font-size: 1.3rem;
   font-style: italic;
   font-weight: 800;
 }
 
-button.trajet {
-  --touche: #0b7d6b;
-  --touche-ombre: #064c41;
+.badge {
+  position: absolute;
+  top: 0.6rem;
+  right: 0.6rem;
+  padding: 0.2rem 0.6rem;
+  border-radius: 1rem;
+  background: #06223a;
+  color: var(--sun);
+  font-size: 0.8rem;
+  font-weight: 700;
 }
 
-button.duel {
-  --touche: #7a35b8;
-  --touche-ombre: #4d1b7a;
+/* Page of a mode: text and settings, next to an illustration */
+
+.page {
+  display: grid;
+  align-content: start;
+  gap: 1rem;
+  width: 100%;
+  max-width: 80rem;
+  margin: 0 auto;
 }
 
-/* Saisie du pseudo avant un duel */
+.page-main {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-content: center;
+  gap: 0.9rem;
+  width: 100%;
+  max-width: 30rem;
+  margin: 0 auto;
+}
 
-#duel {
+.page h2 {
+  font-size: clamp(2rem, 4.4vw, 3.5rem);
+  overflow-wrap: anywhere;
+  text-wrap: balance;
+}
+
+.art {
+  display: grid;
+  grid-template: minmax(0, 1fr) / minmax(0, 1fr); /* the illustration never overflows */
+  place-items: center;
+  order: -1;
+  min-width: 0;
+  height: 24vh;
+  height: 24dvh;
+}
+
+.art svg {
+  height: 100%;
+}
+
+.art > .paper {
+  height: 92%;
+}
+
+.art .thumb {
+  aspect-ratio: 1;
+  border-radius: 1rem;
+  box-shadow: 0 0 0 5px rgb(255 255 255 / 16%), 0 20px 45px rgb(0 0 0 / 35%);
+  transform: rotate(-4deg);
+}
+
+#page-duel .thumb {
+  transform: rotate(4deg);
+}
+
+.tabs {
+  display: flex;
+  justify-self: start;
+  gap: 0.2rem;
+  padding: 0.25rem;
+  border-radius: 1rem;
+  background: rgb(0 0 0 / 30%);
+}
+
+.tabs a {
   display: grid;
   place-items: center;
-}
-
-.formulaire {
-  display: grid;
-  gap: 0.9rem;
-  width: 100%;
-  max-width: 27rem;
-}
-
-.formulaire h2 {
-  font-size: clamp(2rem, 7vw, 3rem);
-  overflow-wrap: anywhere;
-}
-
-.formulaire label {
-  margin-top: 0.5rem;
+  min-height: 2.4rem;
+  padding: 0 1.2rem;
+  border-radius: 0.8rem;
+  color: var(--text-soft);
   font-weight: 700;
+  text-decoration: none;
 }
 
-.formulaire input {
-  width: 100%;
-  min-height: 3.25rem;
-  padding: 0 1rem;
-  border: 2px solid var(--filet);
-  border-radius: 0.9rem;
-  background: var(--panneau);
-  color: var(--texte);
-  font: inherit;
-  font-size: 1.25rem;
-  font-weight: 700;
+.tabs a:hover {
+  color: var(--text);
 }
 
-.formulaire .lien {
-  justify-self: center;
-  margin: 0.25rem 0 0;
+.tabs [aria-current] {
+  background: #1d5f88;
+  color: var(--text);
 }
 
-/* Modes classique et facile, côte à côte. */
-.duo {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 0.9rem;
-}
-
-.duo .mode {
-  display: grid;
-  grid-template-columns: auto 1fr;
-  align-content: start;
-  gap: 0.2rem 0.5rem;
-  padding: 0.7rem 0.9rem;
-  font-size: 0.85rem;
-}
-
-.duo .mode svg {
-  width: 1.4rem;
-  height: 1.4rem;
-}
-
-.duo .mode strong {
-  font-size: 1.15rem;
-}
-
-.duo .mode > span {
-  grid-column: 1 / -1;
-}
-
-.duo .record-mode {
-  margin: 0;
-  text-align: left;
-}
-
-.duo .record-mode b {
-  display: inline;
-  font-size: 1.1rem;
-}
-
-@media (max-width: 23rem) {
-  .duo .mode svg {
-    display: none;
-  }
-
-  .progres .bascule button {
-    padding: 0 0.5rem;
-  }
-}
-
-/* Record ou score, à droite du bouton. */
-.record-mode {
-  flex: none;
-  margin-left: auto;
-  font-size: 0.8rem;
-  text-align: center;
-}
-
-.record-mode b {
-  display: block;
-  font-size: 1.35rem;
-  font-style: italic;
-  font-weight: 800;
-  line-height: 1.1;
-}
-
-.progres {
+.settings {
   display: grid;
   gap: 0.6rem;
-  padding: 0.8rem 1rem;
-  border: 1px solid var(--filet);
-  border-radius: 1.1rem;
-  background: var(--panneau);
+  padding: 0.9rem 1rem;
+  border: 1px solid var(--line);
+  border-radius: 1.2rem;
+  background: var(--panel);
 }
 
-.progres-tete,
-.progres-pied {
+.settings fieldset {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 0.75rem;
-}
-
-.progres h3 {
+  min-width: 0;
   margin: 0;
-  font-size: 1.1rem;
-  font-style: italic;
-  font-weight: 800;
+  padding: 0;
+  border: 0;
 }
 
-.progres-pied {
-  font-size: 0.9rem;
+/* "float" lets the legend take part in the row. */
+.settings legend {
+  float: left;
+  padding: 0;
+  font-weight: 600;
 }
 
-.bascule {
+.choices {
   display: flex;
   padding: 0.2rem;
   border-radius: 0.8rem;
   background: rgb(0 0 0 / 30%);
 }
 
-.bascule button,
-button.lien {
+.choices label {
+  position: relative;
+  cursor: pointer;
+}
+
+.choices input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.choices span {
+  display: grid;
+  place-items: center;
+  min-width: 3.4rem;
+  min-height: 2.25rem;
+  padding: 0 0.7rem;
+  border-radius: 0.65rem;
+  color: var(--text-soft);
+  font-size: 0.9rem;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.choices input:hover + span {
+  color: var(--text);
+}
+
+.choices input:checked + span {
+  background: var(--sun);
+  color: var(--on-sun);
+}
+
+.choices input:focus-visible + span {
+  outline: 3px solid var(--foam);
+  outline-offset: 2px;
+}
+
+.record-line {
+  font-weight: 600;
+}
+
+.record-line:empty {
+  display: none;
+}
+
+/* Phone: the play button stays in sight above the navigation. */
+@media (max-width: 40rem) {
+  button.play {
+    width: 100%;
+  }
+
+  /* The tabs already give the name of the mode. */
+  .tabs + h2 {
+    position: absolute;
+    clip-path: inset(50%);
+  }
+
+  #page-draw .art,
+  #page-route .art {
+    height: 19vh;
+    height: 19dvh;
+  }
+
+}
+
+/* On a shorter screen, it would cover the settings. */
+@media (max-width: 40rem) and (min-height: 40rem) {
+  .page-main:not(.form) button.play {
+    position: sticky;
+    bottom: calc(4.5rem + env(safe-area-inset-bottom));
+    z-index: 1;
+  }
+}
+
+@media (max-width: 23rem) {
+  .settings {
+    padding: 0.8rem 0.7rem;
+  }
+
+  .settings fieldset {
+    gap: 0.4rem;
+  }
+
+  .settings legend {
+    font-size: 0.9rem;
+  }
+
+  .choices span {
+    min-width: 2.6rem;
+    padding: 0 0.5rem;
+    font-size: 0.85rem;
+  }
+}
+
+/* Daily challenge: today's five drawings, fanned out */
+
+.daily-cards {
+  display: flex;
+  justify-content: center;
+  width: 100%;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.daily-cards li {
+  --tilt: 0deg;
+  --drop: 0rem;
+  display: grid;
+  place-items: center;
+  align-content: center;
+  width: 19.5%;
+  max-width: 11rem;
+  aspect-ratio: 3 / 4;
+  margin: 0 -0.3rem;
+  border: 3px solid #fff;
+  border-radius: 1rem;
+  background: var(--paper);
+  box-shadow: 0 12px 26px rgb(0 0 0 / 35%);
+  color: #1d5f88;
+  font-size: clamp(2.2rem, 5vw, 4.5rem);
+  font-style: italic;
+  font-weight: 800;
+  line-height: 1;
+  transform: translateY(var(--drop)) rotate(var(--tilt));
+}
+
+.daily-cards li:nth-child(1) { --tilt: -12deg; --drop: 1.4rem; }
+.daily-cards li:nth-child(2) { --tilt: -6deg; --drop: 0.4rem; }
+.daily-cards li:nth-child(4) { --tilt: 6deg; --drop: 0.4rem; }
+.daily-cards li:nth-child(5) { --tilt: 12deg; --drop: 1.4rem; }
+
+.daily-cards .thumb {
+  width: 100%;
+  height: auto;
+  border-radius: 0;
+  box-shadow: none;
+  transform: none;
+}
+
+.daily-cards strong {
+  padding: 0.15rem 0.6rem;
+  border-radius: 1rem;
+  background: var(--low);
+  color: #0b2233;
+  font-size: clamp(0.9rem, 1.8vw, 1.4rem);
+}
+
+.daily-cards [data-level="high"] { background: var(--high); }
+.daily-cards [data-level="medium"] { background: var(--medium); }
+
+/* Nickname input before a duel */
+
+.form label {
+  margin-top: 0.25rem;
+  font-weight: 700;
+}
+
+.form input {
+  width: 100%;
+  min-height: 3.25rem;
+  padding: 0 1rem;
+  border: 2px solid var(--line);
+  border-radius: 0.9rem;
+  background: var(--panel);
+  color: var(--text);
+  font: inherit;
+  font-size: 1.25rem;
+  font-weight: 700;
+}
+
+/* Player's map */
+
+.toggle {
+  display: flex;
+  justify-self: start;
+  padding: 0.2rem;
+  border-radius: 0.8rem;
+  background: rgb(0 0 0 / 30%);
+}
+
+.toggle button,
+button.link {
   min-height: 2.25rem;
   padding: 0 0.8rem;
   border-radius: 0.65rem;
   background: transparent;
   box-shadow: none;
-  color: var(--texte-doux);
-  font-size: 0.85rem;
+  color: var(--text-soft);
+  font-size: 0.9rem;
 }
 
-.bascule button:hover:not(:disabled),
-button.lien:hover:not(:disabled) {
+.toggle button:hover:not(:disabled),
+button.link:hover:not(:disabled) {
   box-shadow: none;
-  color: var(--texte);
+  color: var(--text);
   transform: none;
 }
 
-.bascule button[aria-pressed="true"] {
+.toggle button[aria-pressed="true"] {
   background: #1d5f88;
-  color: var(--texte);
+  color: var(--text);
 }
 
-button.lien {
-  margin-right: -0.5rem;
+button.link {
+  justify-self: start;
+  margin-left: -0.5rem;
   padding: 0 0.5rem;
   font-weight: 500;
   text-decoration: underline;
 }
 
-.avancement {
+.drawn b {
+  font-size: 1.5rem;
+  font-style: italic;
+  font-weight: 800;
+}
+
+.progress-bar {
   display: flex;
   height: 0.75rem;
+  margin: 0.4rem 0 0.6rem;
   overflow: hidden;
   border-radius: 1rem;
   background: rgb(0 0 0 / 35%);
 }
 
-.avancement i {
+.progress-bar i {
   transition: width 0.5s;
 }
 
-.avancement [data-niveau="haut"] { background: var(--haut); }
-.avancement [data-niveau="moyen"] { background: var(--moyen); }
-.avancement [data-niveau="bas"] { background: var(--bas); }
+.page-map [data-level="high"] { --color: var(--high); }
+.page-map [data-level="medium"] { --color: var(--medium); }
+.page-map [data-level="low"] { --color: var(--low); }
 
-.regle,
-#chargement {
-  color: var(--texte-doux);
+.progress-bar i,
+.levels li::before {
+  background: var(--color);
+}
+
+.levels {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 1rem;
+  margin: 0;
+  padding: 0;
+  color: var(--text-soft);
+  font-size: 0.85rem;
+  list-style: none;
+}
+
+.levels li::before {
+  content: "";
+  display: inline-block;
+  width: 0.75rem;
+  height: 0.75rem;
+  margin-right: 0.4rem;
+  border-radius: 50%;
+}
+
+.records {
+  margin: 0;
+  padding: 0.3rem 1rem;
+  border: 1px solid var(--line);
+  border-radius: 1.2rem;
+  background: var(--panel);
+  list-style: none;
+}
+
+.records li {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 0.5rem 0;
+}
+
+.records li + li {
+  border-top: 1px solid var(--line);
+}
+
+.records span {
+  color: var(--text-soft);
   font-size: 0.9rem;
+  white-space: nowrap;
 }
 
-#chargement:empty {
-  display: none;
-}
-
-/* Large : menu à gauche, carte en grand à droite. */
-@media (min-width: 40rem) {
-  #accueil {
-    grid-template-columns: minmax(18rem, 27rem) 1fr;
-    align-items: center;
-    align-content: center;
-    gap: clamp(1.5rem, 4vw, 4rem);
-    width: 100%;
-    max-width: 90rem;
-    margin: 0 auto;
-  }
-
-  .carte {
-    grid-column: 2;
-    grid-row: 1;
-    height: min(54vw, 100vh - 7.5rem);
-    height: min(54vw, 100dvh - 7.5rem);
-  }
-
-  .menu {
-    grid-column: 1;
-    grid-row: 1;
-    margin: 0;
-  }
-
-  .accroche {
-    margin-bottom: 0.5rem;
-    font-size: clamp(2rem, 4.6vw, 3.9rem);
-  }
+.records b {
+  color: var(--text);
+  font-size: 1.2rem;
+  font-style: italic;
+  font-weight: 800;
 }
 
 @media (max-width: 40rem) {
-  .souleve text {
-    font-size: 58px;
-    stroke-width: 13;
+  .page-map .art {
+    height: 42vh;
+    height: 42dvh;
   }
 }
 
-/* Manche, écran en hauteur : infos, dessin, boutons. */
+/* Wide: text on the left, large illustration on the right. */
+@media (min-width: 40rem) {
+  .home {
+    gap: 1.1rem;
+    padding-top: 0.5rem;
+  }
 
-#manche {
+  .hero {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr);
+    align-items: center;
+    gap: clamp(1rem, 3vw, 3rem);
+  }
+
+  .hero .map {
+    order: 0;
+    height: clamp(16rem, min(56vh, 48vw), 40rem);
+    margin: -1rem 0; /* the map has empty space around it */
+  }
+
+  .daily-card {
+    gap: 1rem;
+    padding: clamp(1.25rem, 3vw, 2.5rem);
+  }
+
+  .cards {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+
+  .notice {
+    bottom: 1.5rem;
+  }
+
+  .page {
+    grid-template-columns: minmax(17rem, 28rem) minmax(0, 1fr);
+    align-content: center;
+    align-items: center;
+    gap: clamp(1.5rem, 5vw, 5rem);
+  }
+
+  .page-main {
+    margin: 0;
+  }
+
+  .art {
+    order: 0;
+    height: min(46vw, 100vh - 8rem);
+    height: min(46vw, 100dvh - 8rem);
+  }
+
+  .art > .paper {
+    height: auto;
+    width: min(85%, 72vh);
+  }
+}
+
+/* Phone in landscape */
+@media (min-width: 40rem) and (max-height: 500px) {
+  .page {
+    align-content: start;
+  }
+
+  .art {
+    position: sticky;
+    top: 1rem;
+    align-self: start;
+  }
+}
+
+/* Round, tall screen: info, drawing, buttons. */
+
+#round {
   display: grid;
   align-content: start;
   justify-items: center;
   gap: 0.75rem;
 }
 
-.infos {
+.info {
   display: grid;
   gap: 0.4rem;
   width: 100%;
 }
 
-.progression {
-  color: var(--texte-doux);
+.eyebrow {
+  color: var(--text-soft);
   font-size: 0.9rem;
   font-weight: 500;
 }
 
-#manche .progression {
-  display: none; /* les pastilles suffisent quand la place manque */
+#round .eyebrow {
+  display: none; /* the dots are enough when room is short */
 }
 
-.titre {
+.heading {
   display: flex;
   align-items: center;
   gap: 0.7rem;
 }
 
-.titre h2 {
+.heading h2 {
   font-size: 1.5rem;
   text-wrap: balance;
 }
 
-/* Numéro du département, comme sur une plaque d'immatriculation. */
-.plaque {
+/* Department number, like on a French license plate. */
+.plate {
   flex: none;
   padding: 0.25rem 0.5rem;
   border: 2px solid #fff;
@@ -732,28 +1339,28 @@ button.lien {
   line-height: 1;
 }
 
-#etat,
-.resultat {
+#status,
+.result {
   min-height: 2.25rem;
 }
 
-#etat {
-  margin-right: -5rem; /* la place de la petite carte, absente pendant le dessin */
-  color: var(--texte-doux);
+#status {
+  margin-right: -5rem; /* room for the small map, absent while drawing */
+  color: var(--text-soft);
 }
 
-.resultat {
-  --couleur: var(--bas);
+.result {
+  --color: var(--low);
   display: flex;
   align-items: center;
   gap: 0.75rem;
 }
 
-.resultat[data-niveau="haut"] { --couleur: var(--haut); }
-.resultat[data-niveau="moyen"] { --couleur: var(--moyen); }
+.result[data-level="high"] { --color: var(--high); }
+.result[data-level="medium"] { --color: var(--medium); }
 
 .score {
-  color: var(--couleur);
+  color: var(--color);
   font-size: 2rem;
   font-style: italic;
   font-weight: 800;
@@ -764,7 +1371,7 @@ button.lien {
 
 .score small {
   margin-left: 0.3rem;
-  color: var(--texte-doux);
+  color: var(--text-soft);
   font-size: 1rem;
   font-weight: 500;
 }
@@ -774,18 +1381,40 @@ button.lien {
   line-height: 1.15;
 }
 
-.piste {
+.track {
   display: none;
 }
 
-/* Petite carte qui situe le département : dans la place laissée à droite
-   du nom et du score, pour ne jamais décaler ni couvrir le dessin. */
-.infos {
+/* Time left: in the place of the small map while drawing. */
+.clock {
+  position: absolute;
+  top: 0;
+  right: 0;
+  display: grid;
+  place-items: center;
+  min-width: 3.25rem;
+  min-height: 2.5rem;
+  padding: 0 0.7rem;
+  border-radius: 2rem;
+  background: rgb(0 0 0 / 35%);
+  font-size: 1.4rem;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+}
+
+.clock.urgent {
+  background: var(--low);
+  color: #2b0a04;
+}
+
+/* Small map locating the department: in the room left on the right of the name and score, so it
+   never shifts or covers the drawing. */
+.info {
   position: relative;
   padding-right: 5rem;
 }
 
-.mini-carte {
+.mini-map {
   position: absolute;
   top: 0;
   right: 0;
@@ -794,67 +1423,62 @@ button.lien {
   overflow: visible;
 }
 
-.mini-carte .pays {
-  fill: var(--terre-3);
-  stroke: var(--terre-3); /* masque les frontières, illisibles à cette taille */
+.mini-map .country {
+  fill: var(--land-3);
+  stroke: var(--land-3); /* hides the borders, unreadable at this size */
   stroke-width: 3;
 }
 
-.mini-carte .situe {
-  fill: var(--soleil);
+.mini-map .located {
+  fill: var(--sun);
   stroke: #fff;
   stroke-width: 1;
   stroke-linejoin: round;
   vector-effect: non-scaling-stroke;
 }
 
-.mini-carte circle {
+.mini-map circle {
   fill: none;
-  stroke: var(--soleil);
+  stroke: var(--sun);
   stroke-width: 2;
   vector-effect: non-scaling-stroke;
 }
 
-.mini-carte .onde {
+.mini-map .ripple {
   opacity: 0;
   transform-box: fill-box;
   transform-origin: center;
-  animation: onde 1.2s ease-out 0.5s 3;
+  animation: ripple 1.2s ease-out 0.5s 3;
 }
 
-@keyframes onde {
+@keyframes ripple {
   from { opacity: 1; transform: scale(0.2); }
   to { opacity: 0; transform: scale(1.6); }
 }
 
-.planche {
+.sheet {
   position: relative;
-  /* Laisse la place du reste (15.5rem), pour jouer sans défiler. */
+  /* Leaves room for the rest (15.5rem), to play without scrolling. */
   width: min(100%, max(12rem, 100vh - 15.5rem));
   width: min(100%, max(12rem, 100dvh - 15.5rem));
 }
 
-#dessin {
+#drawing {
   display: block;
   width: 100%;
   aspect-ratio: 1;
   border-radius: 1.25rem;
-  /* Papier quadrillé : dix carreaux par côté. */
-  background:
-    linear-gradient(var(--quadrillage) 1px, transparent 1px) 0 -1px / 100% 10%,
-    linear-gradient(90deg, var(--quadrillage) 1px, transparent 1px) -1px 0 / 10% 100%,
-    var(--papier);
-  /* Ombre plutôt que bordure, pour ne pas décaler les coordonnées du pointeur. */
+  /* Shadow rather than border, to keep pointer coordinates aligned. */
   box-shadow: 0 0 0 5px rgb(255 255 255 / 16%), 0 20px 45px rgb(0 0 0 / 35%);
   cursor: crosshair;
-  /* Le doigt dessine au lieu de faire défiler ou de zoomer la page. */
+  /* The finger draws instead of scrolling or zooming the page. */
   touch-action: none;
   user-select: none;
   -webkit-user-select: none;
   -webkit-touch-callout: none;
 }
 
-.compte {
+.countdown {
   position: absolute;
   top: 0.75rem;
   right: 0.75rem;
@@ -863,14 +1487,14 @@ button.lien {
   width: 3.25rem;
   height: 3.25rem;
   border-radius: 50%;
-  background: var(--soleil);
-  color: var(--sur-soleil);
+  background: var(--sun);
+  color: var(--on-sun);
   font-size: 1.75rem;
   font-weight: 800;
   pointer-events: none;
 }
 
-.legende {
+.legend {
   position: absolute;
   bottom: 0.4rem;
   left: 0;
@@ -885,7 +1509,7 @@ button.lien {
   pointer-events: none;
 }
 
-.legende span::before {
+.legend span::before {
   content: "";
   display: inline-block;
   width: 1rem;
@@ -896,22 +1520,22 @@ button.lien {
   background: var(--trace);
 }
 
-.legende .cle-modele::before {
-  background: var(--modele);
+.legend .key-model::before {
+  background: var(--model);
 }
 
-.legende .cle-adverse::before {
-  background: var(--adverse);
+.legend .key-rival::before {
+  background: var(--rival);
 }
 
-.legende .cle-adverse {
+.legend .key-rival {
   max-width: 7rem;
   overflow: hidden;
   text-overflow: ellipsis;
 }
 
 .actions {
-  position: relative; /* au-dessus de l'ombre de la planche */
+  position: relative; /* above the shadow of the sheet */
   display: flex;
   justify-content: center;
   gap: 0.75rem;
@@ -923,76 +1547,81 @@ button.lien {
   flex: 1;
 }
 
-/* Manche, écran large : panneau à gauche, dessin en grand à droite. */
+/* Round, wide screen: panel on the left, large drawing on the right. */
 @media (min-width: 56rem), (orientation: landscape) and (max-height: 500px) {
-  #manche {
-    --cote: min(100vw - 27rem, 100vh - 7rem);
-    grid-template: "infos planche" 1fr "actions planche" auto / minmax(0, 21rem) var(--cote);
+  #round {
+    --side: min(100vw - 27rem, 100vh - 7rem);
+    grid-template: "info sheet" 1fr "actions sheet" auto / minmax(0, 21rem) var(--side);
     align-content: center;
     justify-content: center;
     gap: 1.25rem clamp(1.25rem, 4vw, 4rem);
   }
 
-  .infos {
-    grid-area: infos;
+  .info {
+    grid-area: info;
     align-content: end;
     gap: 0.9rem;
     padding-right: 0;
   }
 
-  #etat {
+  #status {
     margin-right: 0;
   }
 
-  .mini-carte {
+  .info .clock {
+    position: static;
+    justify-self: start;
+  }
+
+  .mini-map {
     position: static;
     width: 100%;
     height: clamp(5rem, 100vh - 38.25rem, 12rem);
     margin-top: 0.25rem;
   }
 
-  .mini-carte .pays {
+  .mini-map .country {
     stroke: #3f7a35;
     stroke-width: 1;
     vector-effect: non-scaling-stroke;
   }
 
-  #manche .actions {
+  #round .actions {
     grid-area: actions;
     align-self: start;
     margin-bottom: 25%;
   }
 
-  /* Le résultat et la petite carte prennent toute la hauteur. */
-  .infos:has(.resultat:not([hidden])) ~ .actions {
+  /* The result and the small map take the full height. */
+  .info:has(.result:not([hidden])) ~ .actions {
     margin-bottom: 0;
   }
 
-  .planche {
-    grid-area: planche;
+  .sheet {
+    grid-area: sheet;
     align-self: center;
     width: 100%;
   }
 
-  #manche .progression {
+  #round .eyebrow {
     display: block;
   }
 
-  .titre {
+  .heading {
     flex-direction: column;
     align-items: flex-start;
   }
 
-  .titre .plaque {
+  .heading .plate {
     font-size: 1.25rem;
   }
 
-  .titre h2 {
+  .heading h2 {
     font-size: clamp(1.75rem, 3.4vw, 2.75rem);
     overflow-wrap: anywhere;
   }
 
-  .resultat {
+  .result {
     display: grid;
     gap: 0.5rem;
   }
@@ -1009,42 +1638,42 @@ button.lien {
     font-size: 1.25rem;
   }
 
-  .piste {
+  .track {
     display: block;
     height: 0.75rem;
     border-radius: 1rem;
     background: rgb(0 0 0 / 30%);
   }
 
-  .jauge {
+  .gauge {
     height: 100%;
     border-radius: inherit;
-    background: var(--couleur);
+    background: var(--color);
   }
 }
 
-/* Téléphone en paysage : tout se resserre. */
+/* Phone in landscape: everything gets tighter. */
 @media (orientation: landscape) and (max-height: 500px) {
-  [data-ecran="manche"] .barre {
+  [data-screen="round"] .topbar {
     min-height: 2.75rem;
     padding-block: 0;
   }
 
-  #manche {
-    --cote: min(100vw - 18rem, 100vh - 3.75rem);
-    grid-template-columns: minmax(0, 17rem) var(--cote);
+  #round {
+    --side: min(100vw - 18rem, 100vh - 3.75rem);
+    grid-template-columns: minmax(0, 17rem) var(--side);
     gap: 0.6rem 1.25rem;
   }
 
-  [data-ecran="manche"] main {
+  [data-screen="round"] main {
     padding-bottom: 0.5rem;
   }
 
-  .infos {
+  .info {
     gap: 0.35rem;
   }
 
-  .mini-carte {
+  .mini-map {
     position: absolute;
     top: auto;
     right: 0;
@@ -1053,8 +1682,8 @@ button.lien {
     height: 4.1rem;
   }
 
-  .mini-carte .pays {
-    stroke: var(--terre-3);
+  .mini-map .country {
+    stroke: var(--land-3);
   }
 
   .verdict {
@@ -1062,11 +1691,11 @@ button.lien {
     font-size: 1rem;
   }
 
-  #manche .progression {
+  #round .eyebrow {
     display: none;
   }
 
-  #manche .actions {
+  #round .actions {
     margin-bottom: 0.5rem;
   }
 
@@ -1074,7 +1703,7 @@ button.lien {
     padding: 0 0.6rem;
   }
 
-  .titre h2 {
+  .heading h2 {
     font-size: 1.4rem;
   }
 
@@ -1083,100 +1712,105 @@ button.lien {
   }
 }
 
-/* Mode trajet : question, saisie, carte, départements nommés. */
+/* Route mode: question, input, map, named departments. */
 
-/* L'écran tient dans la hauteur visible (--vue), clavier du téléphone compris. */
-[data-ecran="trajet"] {
+/* The screen fits in the visible height (--view), phone keyboard included. */
+[data-screen="route"] {
   height: 100dvh;
-  height: var(--vue, 100dvh);
+  height: var(--view, 100dvh);
   min-height: 0;
 }
 
-[data-ecran="trajet"] main {
+[data-screen="route"] main {
   min-height: 0;
   padding-bottom: 0.6rem;
 }
 
-#trajet {
+#route {
   display: grid;
-  grid-template: "tete" auto "jeu" auto "carte" minmax(11rem, 1fr) "pied" auto / minmax(0, 1fr);
+  grid-template: "head" auto "play" auto "map" minmax(11rem, 1fr) "foot" auto / minmax(0, 1fr);
   gap: 0.6rem;
   min-height: 0;
 }
 
-.trajet-tete {
-  grid-area: tete;
+.route-head {
+  position: relative;
+  grid-area: head;
 }
 
-#trajet h2 {
+.route-head:has(.clock:not([hidden])) {
+  padding-right: 4rem;
+}
+
+#route h2 {
   font-size: 1.35rem;
   text-wrap: balance;
 }
 
-#trajet-numero {
+#route-number {
   display: none;
 }
 
-#trajet h2 span {
+#route h2 span {
   display: inline-block;
 }
 
-.trajet-message {
+.route-message {
   min-height: 1.45em;
   margin-top: 0.2rem;
-  color: var(--couleur, var(--texte-doux));
+  color: var(--color, var(--text-soft));
   font-size: 0.95rem;
   font-weight: 500;
 }
 
-.trajet-jeu {
+.route-play {
   position: relative;
-  z-index: 1; /* les propositions passent sur la carte */
-  grid-area: jeu;
+  z-index: 1; /* suggestions go over the map */
+  grid-area: play;
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   gap: 0.5rem;
 }
 
-.trajet-formulaire {
+.route-form {
   display: flex;
   gap: 0.6rem;
 }
 
-.trajet-formulaire input {
+.route-form input {
   flex: 1;
   min-width: 0;
   min-height: 3rem;
   padding: 0 1rem;
-  border: 2px solid var(--filet);
+  border: 2px solid var(--line);
   border-radius: 0.9rem;
-  background: var(--panneau);
-  color: var(--texte);
+  background: var(--panel);
+  color: var(--text);
   font: inherit;
   font-size: 1.1rem;
   font-weight: 600;
 }
 
-.trajet-formulaire input::placeholder {
-  color: var(--texte-doux);
+.route-form input::placeholder {
+  color: var(--text-soft);
   font-weight: 400;
 }
 
-.propositions {
+.suggestions {
   position: absolute;
   top: calc(100% + 0.4rem);
   left: 0;
   width: 100%;
   margin: 0;
   padding: 0.3rem;
-  border: 1px solid var(--filet);
+  border: 1px solid var(--line);
   border-radius: 0.9rem;
   background: #0a2c45;
   box-shadow: 0 14px 30px rgb(0 0 0 / 40%);
   list-style: none;
 }
 
-.propositions li {
+.suggestions li {
   display: flex;
   align-items: center;
   gap: 0.7rem;
@@ -1187,38 +1821,49 @@ button.lien {
   cursor: pointer;
 }
 
-.propositions li:hover,
-.propositions [aria-selected="true"] {
+.suggestions li:hover,
+.suggestions [aria-selected="true"] {
   background: #1d5f88;
 }
 
-.propositions .plaque {
+.suggestions .plate {
   font-size: 0.8rem;
 }
 
-.trajet-carte {
-  grid-area: carte;
+.route-map {
+  grid-area: map;
   width: 100%;
   height: 100%;
   min-height: 0;
   overflow: visible;
 }
 
-.trajet-pied {
-  grid-area: pied;
+/* Harder setting: one single land, without the borders. */
+.no-borders .department {
+  fill: var(--blank-0);
+  stroke: var(--blank-0);
+}
+
+/* A slow change would show the borders for a moment. */
+.route-map .department {
+  transition: none;
+}
+
+.route-foot {
+  grid-area: foot;
   display: flex;
   align-items: center;
   gap: 0.6rem;
   min-height: 2.25rem;
 }
 
-.trajet-pied .lien {
+.route-foot .link {
   flex: none;
   margin-left: auto;
 }
 
-/* Sur une ligne qui défile, le dernier nommé en premier. */
-.nommes {
+/* On a single scrolling line, latest first. */
+.named {
   display: flex;
   gap: 0.35rem;
   min-width: 0;
@@ -1229,47 +1874,47 @@ button.lien {
   scrollbar-width: none;
 }
 
-.nommes li {
+.named li {
   flex: none;
   padding: 0.2rem 0.65rem;
   border-radius: 1rem;
-  background: var(--couleur);
+  background: var(--color);
   color: #0b2233;
   font-size: 0.85rem;
   font-weight: 700;
 }
 
-/* Couleur du message, de la carte et de la liste. Sans état : départ et arrivée. */
-[data-etat="bon"] { --couleur: var(--haut); }
-[data-etat="detour"] { --couleur: var(--moyen); }
-[data-etat="loin"] { --couleur: var(--bas); }
-[data-etat="aide"] { --couleur: var(--ecume); }
-[data-etat="manque"] { --couleur: var(--adverse-clair); } /* montré à la fin */
+/* Color of the message, the map and the list. No state: start and end. */
+[data-state="good"] { --color: var(--high); }
+[data-state="detour"] { --color: var(--medium); }
+[data-state="far"] { --color: var(--low); }
+[data-state="hint"] { --color: var(--foam); }
+[data-state="missed"] { --color: var(--rival-light); } /* shown at the end */
 
-.etape .dessus {
-  fill: var(--couleur, #fff);
+.step .surface {
+  fill: var(--color, #fff);
   stroke: #0b2a3f;
   stroke-width: 2;
   stroke-linejoin: round;
 }
 
-.numero,
-.nom-etape {
+.number,
+.step-name {
   font-style: italic;
   font-weight: 800;
   text-anchor: middle;
 }
 
-.numero {
+.number {
   fill: #0b2233;
-  stroke: var(--couleur, #fff); /* détache le numéro de la route */
+  stroke: var(--color, #fff); /* separates the number from the route */
   stroke-width: 10;
   stroke-linejoin: round;
   paint-order: stroke;
   font-size: 30px;
 }
 
-.nom-etape {
+.step-name {
   fill: #fff;
   stroke: #06243a;
   stroke-width: 9;
@@ -1278,7 +1923,7 @@ button.lien {
   font-size: 36px;
 }
 
-.route {
+.route-line {
   fill: none;
   stroke: #06243a;
   stroke-width: 7;
@@ -1287,96 +1932,96 @@ button.lien {
   stroke-dasharray: 1;
 }
 
-.trajet-fin {
+.route-end {
   display: grid;
   justify-items: center;
   gap: 0.6rem;
 }
 
-.trajet-fin .actions button {
+.route-end .actions button {
   padding: 0 0.5rem;
 }
 
 @media (max-width: 40rem) {
-  .numero {
+  .number {
     font-size: 40px;
   }
 
-  .nom-etape {
+  .step-name {
     font-size: 56px;
     stroke-width: 13;
   }
 }
 
-/* Écran large ou téléphone couché : panneau à gauche, carte à droite. */
+/* Wide screen or phone in landscape: panel on the left, map on the right. */
 @media (min-width: 56rem), (orientation: landscape) and (min-width: 34rem) and (max-height: 500px) {
-  #trajet {
-    grid-template: "tete carte" auto "jeu carte" auto "pied carte" 1fr / minmax(15rem, 24rem) minmax(0, 1fr);
+  #route {
+    grid-template: "head map" auto "play map" auto "foot map" 1fr / minmax(15rem, 24rem) minmax(0, 1fr);
     gap: 1rem clamp(1rem, 4vw, 4rem);
     width: 100%;
     max-width: 90rem;
     margin: 0 auto;
   }
 
-  .trajet-pied {
+  .route-foot {
     flex-direction: column;
     align-items: flex-start;
     min-height: 0;
   }
 
-  .trajet-pied .lien {
+  .route-foot .link {
     order: -1;
     margin: 0 0 0 -0.5rem;
   }
 
-  .nommes {
+  .named {
     flex-wrap: wrap;
     overflow: visible;
   }
 }
 
 @media (min-width: 56rem) and (min-height: 501px) {
-  #trajet {
+  #route {
     padding-top: clamp(0rem, 12vh, 8rem);
   }
 
-  #trajet-numero {
+  #route-number {
     display: block;
   }
 
-  #trajet h2 {
+  #route h2 {
     margin: 0.3rem 0 0.8rem;
     font-size: clamp(1.75rem, 3vw, 2.6rem);
   }
 
-  .trajet-message {
-    min-height: 2.9em; /* deux lignes, pour ne pas décaler la saisie */
+  .route-message {
+    min-height: 2.9em; /* two lines, so the input does not shift */
     font-size: 1.1rem;
   }
 
-  .trajet-carte {
+  #route-map {
     margin-top: calc(-1 * clamp(0rem, 12vh, 8rem));
     height: calc(100% + clamp(0rem, 12vh, 8rem));
   }
 }
 
-/* Fin de partie */
+/* End of the game */
 
-#fin .actions {
+#end .actions {
   flex-wrap: wrap;
 }
 
-#fin .actions button {
+#end .actions button {
   padding: 0 0.5rem;
 }
 
-/* Action principale d'un duel, seule sur sa ligne. */
-#fin .actions .large {
+/* Main action of a duel, alone on its line. */
+#end .actions .large {
   flex-basis: 100%;
   order: -1;
 }
 
-/* Scores des deux joueurs, le gagnant en jaune. */
+/* Scores of both players, the winner in yellow. */
 .score-duel {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -1390,18 +2035,18 @@ button.lien {
 
 .score-duel strong {
   display: block;
-  color: var(--texte-doux);
+  color: var(--text-soft);
   font-size: clamp(3rem, 10vw, 5.5rem);
   font-style: italic;
   font-weight: 800;
   line-height: 1;
 }
 
-.score-duel .gagnant strong {
-  color: var(--soleil);
+.score-duel .winner strong {
+  color: var(--sun);
 }
 
-/* Même couleur que le dessin de chacun. */
+/* Same color as each player's drawing. */
 .score-duel span {
   display: block;
   overflow: hidden;
@@ -1422,10 +2067,10 @@ button.lien {
 }
 
 .score-duel li + li span::before {
-  background: var(--adverse-clair);
+  background: var(--rival-light);
 }
 
-#fin {
+#end {
   display: grid;
   align-content: center;
   justify-items: center;
@@ -1433,13 +2078,13 @@ button.lien {
   text-align: center;
 }
 
-#fin h2 {
+#end h2 {
   font-size: clamp(1.75rem, 5vw, 3rem);
   text-wrap: balance;
 }
 
 .total {
-  color: var(--soleil);
+  color: var(--sun);
   font-size: clamp(3.5rem, 11vw, 6.5rem);
   font-style: italic;
   font-weight: 800;
@@ -1448,7 +2093,7 @@ button.lien {
 
 .total small {
   margin-left: 0.5rem;
-  color: var(--texte-doux);
+  color: var(--text-soft);
   font-size: 0.3em;
   font-weight: 500;
 }
@@ -1459,14 +2104,14 @@ button.lien {
 
 .record {
   max-width: 30rem;
-  color: var(--texte-doux);
+  color: var(--text-soft);
   font-weight: 500;
 }
 
-.record.nouveau {
+.record.new {
   padding: 0.3rem 0.9rem;
   border-radius: 2rem;
-  background: var(--haut);
+  background: var(--high);
   color: #0b2b17;
   font-weight: 700;
 }
@@ -1488,62 +2133,41 @@ button.lien {
   align-items: center;
   column-gap: 0.75rem;
   padding: 0.4rem 1rem 0.4rem 0.4rem;
-  border: 1px solid var(--filet);
+  border: 1px solid var(--line);
   border-radius: 1rem;
-  background: var(--panneau);
+  background: var(--panel);
   text-align: left;
 }
 
 .details svg {
   width: 100%;
   border-radius: 0.7rem;
-  background: var(--papier);
+  background: var(--paper);
 }
 
-.details path {
-  stroke-linejoin: round;
-  stroke-width: 2;
-  vector-effect: non-scaling-stroke;
-}
-
-.details .trace {
-  fill: var(--trace-fond);
-  stroke: var(--trace);
-}
-
-.details .adverse {
-  fill: var(--adverse-fond);
-  stroke: var(--adverse);
-}
-
-.details .modele {
-  fill: var(--modele-fond);
-  stroke: var(--modele);
-}
-
-.details .plaque {
+.details .plate {
   font-size: 0.8rem;
 }
 
-.details .nom {
+.details .name {
   align-self: end;
   font-weight: 500;
   line-height: 1.2;
 }
 
 .details svg,
-.details .plaque,
+.details .plate,
 .details strong {
   grid-row: 1 / 3;
 }
 
-/* Sous le nom du département, qui se centre s'il n'y a pas de gain. */
+/* Under the department name, which is centered when there is no gain. */
 .details .gain:empty {
   display: none;
 }
 
 @media (max-width: 55.99rem) {
-  .details .nom:has(+ .gain:empty) {
+  .details .name:has(+ .gain:empty) {
     grid-row: 1 / 3;
     align-self: center;
   }
@@ -1553,24 +2177,25 @@ button.lien {
   grid-column: 3;
   grid-row: 2;
   align-self: start;
-  color: var(--ecume);
+  color: var(--foam);
   font-size: 0.8rem;
   font-weight: 700;
 }
 
 .details strong {
-  color: var(--bas);
+  color: var(--low);
   font-size: 1.5rem;
   font-style: italic;
   font-weight: 800;
 }
 
-.details [data-niveau="haut"] { color: var(--haut); }
-.details [data-niveau="moyen"] { color: var(--moyen); }
+.details [data-level="high"] { color: var(--high); }
+.details [data-level="medium"] { color: var(--medium); }
 
 @media (min-width: 56rem) {
   .details {
-    grid-template-columns: repeat(5, 1fr);
+    grid-template-columns: repeat(var(--columns, 5), minmax(0, 13rem));
+    justify-content: center;
     gap: 1rem;
   }
 
@@ -1583,8 +2208,8 @@ button.lien {
   }
 
   .details svg,
-  .details .plaque,
-  .details .nom,
+  .details .plate,
+  .details .name,
   .details strong {
     grid-row: auto;
     align-self: center;
@@ -1595,7 +2220,7 @@ button.lien {
     grid-column: 1 / -1;
   }
 
-  /* À droite du score. */
+  /* To the right of the score. */
   .details .gain {
     position: absolute;
     right: 0.8rem;
@@ -1609,72 +2234,72 @@ button.lien {
   }
 }
 
-/* En duel, chaque vignette montre les deux scores. */
-.details li:has(.contre) {
+/* In a duel, each card shows both scores. */
+.details li:has(.rival-score) {
   grid-template-columns: 3.5rem auto minmax(0, 1fr) auto auto;
 }
 
-.details .contre {
+.details .rival-score {
   padding-left: 0.75rem;
-  border-left: 2px solid var(--filet);
+  border-left: 2px solid var(--line);
 }
 
-.details .perdant {
+.details .loser {
   opacity: 0.55;
 }
 
-.details li:has(.contre) .gain {
+.details li:has(.rival-score) .gain {
   overflow: hidden;
   text-overflow: ellipsis;
 }
 
-/* Sur téléphone, le numéro laisse sa place au second score. */
+/* On phones, the number gives way to the second score. */
 @media (max-width: 30rem) {
-  .details li:has(.contre) {
+  .details li:has(.rival-score) {
     grid-template-columns: 3.5rem minmax(0, 1fr) auto auto;
   }
 
-  .details li:has(.contre) .plaque {
+  .details li:has(.rival-score) .plate {
     display: none;
   }
 
-  .details li:has(.contre) .gain {
+  .details li:has(.rival-score) .gain {
     grid-column: 2;
   }
 }
 
 @media (max-width: 23rem) {
-  .details li:has(.contre) {
+  .details li:has(.rival-score) {
     column-gap: 0.5rem;
     padding-right: 0.7rem;
   }
 
-  .details li:has(.contre) .nom {
+  .details li:has(.rival-score) .name {
     font-size: 0.9rem;
   }
 
-  .details li:has(.contre) strong {
+  .details li:has(.rival-score) strong {
     font-size: 1.2rem;
   }
 }
 
 @media (min-width: 56rem) {
-  .details li:has(.contre) {
+  .details li:has(.rival-score) {
     grid-template-columns: auto 1fr;
   }
 
-  .details li:has(.contre) strong {
+  .details li:has(.rival-score) strong {
     grid-column: 1 / -1;
     grid-row: 3;
     padding-right: 50%;
   }
 
-  .details li:has(.contre) .contre {
+  .details li:has(.rival-score) .rival-score {
     padding: 0 0 0 50%;
     border: 0;
   }
 
-  .details li:has(.contre) .gain {
+  .details li:has(.rival-score) .gain {
     position: static;
     grid-column: 1 / -1;
     grid-row: 4;
