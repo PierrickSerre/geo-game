@@ -2,7 +2,7 @@
 // "#duel=..." a duel. The back button of the browser therefore goes back to the previous page, or
 // leaves the game.
 
-export const PAGES = ['home', 'draw', 'route', 'daily', 'duel', 'map'];
+export const PAGES = ['home', 'draw', 'route', 'mystery', 'daily', 'duel', 'map'];
 
 export const pageHash = (page) => (page === 'home' ? '#/' : `#/${page}`);
 

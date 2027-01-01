@@ -1,11 +1,11 @@
 // Route mode screen: map, department input and end of the run.
 import { createClock } from './clock.js';
+import { createDepartmentField, focusFirst } from './department-field.js';
 import { drawRouteMap } from './map.js';
-import { createRun, routesText, search } from './route.js';
+import { createRun, routesText } from './route.js';
 import { isRanked } from './settings.js';
 import { share } from './share.js';
 
-const MAX_SUGGESTIONS = 5;
 const STATE_LABELS = { good: 'sur la route', detour: 'un détour', far: 'trop loin', hint: 'coup de pouce' };
 
 const $ = (id) => document.getElementById(id);
@@ -14,15 +14,17 @@ const $ = (id) => document.getElementById(id);
 export function createRouteScreen(app) {
   const { departments } = app;
   const names = new Map(departments.map(({ code, name }) => [code, name]));
-  const field = $('route-field');
-  const list = $('route-suggestions');
   const clock = createClock($('route-clock'));
   let franceMap = null; // drawn on the first run
   let settings = null;  // { borders, spare, seconds }
   let run = null;
   let record = 0;   // before this run
-  let suggestions = [];
-  let highlighted = -1; // suggestion highlighted with the keyboard
+
+  const field = createDepartmentField($('route-form'), departments, {
+    isNamed: (code) => code === run.start || code === run.end || run.named.some((n) => n.code === code),
+    onPick: play,
+    onUnknown: (message) => announce(message),
+  });
 
   const plural = (n, word) => `${n} ${word}${n > 1 ? 's' : ''}`;
   const toList = (codes) => codes.map((code) => names.get(code)).join(', ');
@@ -48,11 +50,9 @@ export function createRouteScreen(app) {
     announce(`Par où passer ? ${minimum} départements au minimum.`);
     franceMap.prepare(start, end);
     $('route-map').classList.toggle('no-borders', !settings.borders);
-    clearField();
+    field.clear();
     renderStatus();
-    // On phones, the keyboard would hide the map before the player has seen it.
-    const touch = window.matchMedia('(pointer: coarse)').matches;
-    (touch ? $('route-title') : field).focus({ preventScroll: true });
+    focusFirst(field, $('route-title'));
     clock.start(settings.seconds, timeUp);
   }
 
@@ -80,60 +80,12 @@ export function createRouteScreen(app) {
     $('route-end').hidden = !lost;
   }
 
-  // --- Input and suggestions ---
-
-  function clearField() {
-    field.value = '';
-    suggest();
-  }
-
-  function suggest() {
-    const alreadyNamed = new Set([run.start, run.end, ...run.named.map(({ code }) => code)]);
-    const longEnough = field.value.trim().length > 1;
-    suggestions = longEnough
-      ? search(departments, field.value).suggestions.filter(({ code }) => !alreadyNamed.has(code))
-        .slice(0, MAX_SUGGESTIONS)
-      : [];
-    highlighted = -1;
-    list.replaceChildren(...suggestions.map(({ code, name }, i) => {
-      const element = document.createElement('li');
-      const plate = document.createElement('span');
-      element.id = `suggestion-${i}`;
-      element.setAttribute('role', 'option');
-      plate.className = 'plate';
-      plate.textContent = code;
-      element.append(plate, name);
-      element.addEventListener('click', () => play(code));
-      return element;
-    }));
-    renderHighlight();
-  }
-
-  function renderHighlight() {
-    list.hidden = suggestions.length === 0;
-    field.setAttribute('aria-expanded', !list.hidden);
-    [...list.children].forEach((element, i) => element.setAttribute('aria-selected', i === highlighted));
-    if (highlighted >= 0) field.setAttribute('aria-activedescendant', `suggestion-${highlighted}`);
-    else field.removeAttribute('aria-activedescendant');
-  }
-
-  function submit() {
-    if (highlighted >= 0) {
-      play(suggestions[highlighted].code);
-      return;
-    }
-    if (!field.value.trim()) return;
-    const { exact, suggestions: found } = search(departments, field.value);
-    if (exact) play(exact.code);
-    else announce(found.length > 0 ? 'Plusieurs départements possibles : précisez.' : 'Département inconnu.');
-  }
-
   // --- Flow ---
 
   function play(code) {
     const name = names.get(code);
     const state = run.guess(code);
-    clearField();
+    field.clear();
     if (state === 'already') announce(`${name} est déjà sur la carte.`);
     else if (state === 'isolated') announce('La Corse ne touche aucun autre département : essai non compté.');
     else place(code, state, `${name} : ${{
@@ -143,9 +95,9 @@ export function createRouteScreen(app) {
 
   function hint() {
     const code = run.hint();
-    clearField();
+    field.clear();
     place(code, 'hint', `Passez par ce département : ${names.get(code)}.`);
-    if (!run.linked && !run.lost) field.focus({ preventScroll: true });
+    if (!run.linked && !run.lost) field.focus();
   }
 
   function place(code, state, message) {
@@ -160,7 +112,7 @@ export function createRouteScreen(app) {
 
   function timeUp() {
     run.giveUp();
-    clearField();
+    field.clear();
     lose('Temps écoulé !');
     renderStatus();
     $('route-title').focus({ preventScroll: true });
@@ -195,29 +147,6 @@ export function createRouteScreen(app) {
     $('route-share').hidden = completed === 0;
   }
 
-  field.addEventListener('input', suggest);
-  field.addEventListener('keydown', (e) => {
-    const step = { ArrowDown: 1, ArrowUp: -1 }[e.key];
-    if (e.key === 'Escape') {
-      suggestions = [];
-      highlighted = -1;
-      renderHighlight();
-    } else if (step && suggestions.length > 0) {
-      e.preventDefault();
-      // -1: no suggestion highlighted, back to the input.
-      const count = suggestions.length + 1;
-      highlighted = ((highlighted + 1 + step + count) % count) - 1;
-      renderHighlight();
-    }
-  });
-  // Tapping a suggestion or a button must not close the phone keyboard.
-  for (const element of [list, $('route-submit')]) {
-    element.addEventListener('mousedown', (e) => e.preventDefault());
-  }
-  $('route-form').addEventListener('submit', (e) => {
-    e.preventDefault();
-    submit();
-  });
   $('route-hint').addEventListener('click', hint);
   $('route-next').addEventListener('click', () => {
     run.next();

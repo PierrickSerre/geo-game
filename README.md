@@ -17,6 +17,9 @@ from one to another. The game itself is in French.
   drawings after each round. The best total wins.
 - **Route**: name the departments to cross to link two of them. Each completed route leads to a longer
   one, and the tries you save carry over. Settings: hidden borders, spare tries, time limit.
+- **Mystery**: find the hidden department. Each guess gives its distance and the direction to follow. One
+  mystery a day for everyone, and as many random ones as you like. Settings: hidden borders, no
+  direction, number of tries.
 
 Records only count with the base settings (`js/settings.js`), so that they stay comparable. Drawing has
 one record with the preview and one without.
@@ -32,7 +35,7 @@ python3 -m http.server 8000
 
 Then open http://localhost:8000. The Live Server extension for VS Code works too.
 
-Tests (Node 22 or later):
+Tests (Node 22 or later), also run by GitHub Actions on each pull request:
 
 ```bash
 node --test tests/*.test.js
@@ -65,6 +68,9 @@ perl -pi -e 's/\?v=(\d+)/"?v=".($1+1)/ge' index.html
 | `js/duel.js` | Duel: everything is encoded in the link, without a server |
 | `js/route.js` | Route mode: neighbors, paths, tries and search by name |
 | `js/route-screen.js` | Route mode screen |
+| `js/mystery.js` | Mystery mode: distances, directions and tries |
+| `js/mystery-screen.js` | Mystery mode screen |
+| `js/department-field.js` | Input of a department, with suggestions |
 | `js/share.js` | Share menu or copy |
 | `js/progress.js` | Records, best scores and daily challenge progress |
 | `js/animation.js` | Animations |

@@ -196,7 +196,7 @@ export function drawMap(svg, departments) {
   };
 }
 
-// Route mode map, with the same relief. Guessed departments rise and take the color of their state
+// Map of the route and mystery modes, with the same relief. Guessed departments rise and take the color of their state
 // (see .step in style.css).
 export function drawRouteMap(svg, departments) {
   const { outlines, frame } = drawPlateau(svg, departments, 10); // as large as possible
@@ -208,7 +208,8 @@ export function drawRouteMap(svg, departments) {
   const topOf = (code) => Math.min(...outlines.get(code).map((p) => p[1]));
   const bottomOf = (code) => Math.max(...outlines.get(code).map((p) => p[1]));
 
-  function mark(code, state) {
+  // text: written on the department, its number by default.
+  function mark(code, state, text = code) {
     const outline = outlines.get(code);
     const d = toPath(outline);
     const group = addShape(steps, 'g', { class: 'step', 'data-state': state, 'data-code': code });
@@ -220,31 +221,45 @@ export function drawRouteMap(svg, departments) {
     slices.forEach((slice, i) => rise(slice, i * STEP));
     rise(surface, STEP_LIFT);
     const box = bounds(outline);
-    if (Math.max(box.width, box.height) < 45) return; // no room for a number
     const [x, y] = centerOf(outline);
+    if (Math.max(box.width, box.height) < 45) { // no room for a number
+      rise(addShape(labels, 'circle', { cx: x, cy: y, r: 26, class: 'spot', 'data-state': state }), STEP_LIFT);
+      return;
+    }
     const number = addShape(labels, 'text', { x, y, class: 'number', dy: '0.35em', 'data-state': state });
-    number.textContent = code;
+    number.textContent = text;
     rise(number, STEP_LIFT);
   }
 
+  function clear() {
+    for (const layer of [steps, routeLayer, labels]) layer.replaceChildren();
+  }
+
+  // Writes the name of a department above or below it.
+  function label(code, above = true) {
+    const name = addShape(labels, 'text', {
+      class: 'step-name',
+      y: above ? topOf(code) - STEP_LIFT - 14 : bottomOf(code) + 8,
+      'dominant-baseline': above ? 'auto' : 'hanging',
+    });
+    name.textContent = names.get(code);
+    // A long name near an edge stays over the map.
+    const half = name.getComputedTextLength() / 2;
+    const [x] = centerOf(outlines.get(code));
+    name.setAttribute('x', Math.min(Math.max(x, frame.left + half), frame.right - half));
+  }
+
   return {
+    clear,
+    label,
     // Clears the previous route and places the start and the end.
     prepare(start, end) {
-      for (const layer of [steps, routeLayer, labels]) layer.replaceChildren();
+      clear();
       // Name of the northernmost above, the other below: nothing in between.
       const north = bottomOf(start) < bottomOf(end) ? start : end;
       for (const code of [start, end]) {
         mark(code, 'end');
-        const name = addShape(labels, 'text', {
-          class: 'step-name',
-          y: code === north ? topOf(code) - STEP_LIFT - 14 : bottomOf(code) + 8,
-          'dominant-baseline': code === north ? 'auto' : 'hanging',
-        });
-        name.textContent = names.get(code);
-        // A long name near an edge stays over the map.
-        const half = name.getComputedTextLength() / 2;
-        const [x] = centerOf(outlines.get(code));
-        name.setAttribute('x', Math.min(Math.max(x, frame.left + half), frame.right - half));
+        label(code, code === north);
       }
     },
     mark,

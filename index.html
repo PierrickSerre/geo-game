@@ -31,7 +31,10 @@
         "./js/art.js": "./js/art.js?v=10",
         "./js/clock.js": "./js/clock.js?v=10",
         "./js/map.js": "./js/map.js?v=10",
+        "./js/mystery.js": "./js/mystery.js?v=10",
+        "./js/mystery-screen.js": "./js/mystery-screen.js?v=10",
         "./js/daily.js": "./js/daily.js?v=10",
+        "./js/department-field.js": "./js/department-field.js?v=10",
         "./js/dialog.js": "./js/dialog.js?v=10",
         "./js/drawing.js": "./js/drawing.js?v=10",
         "./js/duel.js": "./js/duel.js?v=10",
@@ -102,14 +105,15 @@
           <span class="card-text"><strong>Trajet</strong> <span>Reliez deux départements</span></span>
           <span id="badge-route" class="badge" hidden></span>
         </a></li>
+        <li><a class="card mystery" href="#/mystery">
+          <span class="card-art" aria-hidden="true"><svg id="card-mystery" class="route-map with-progress" viewBox="0 0 1160 996"></svg></span>
+          <span class="card-text"><strong>Mystère</strong> <span>Trouvez le département caché</span></span>
+          <span id="badge-mystery" class="badge" hidden></span>
+        </a></li>
         <li><a class="card duel" href="#/duel">
           <span id="card-duel" class="card-art paper" aria-hidden="true"></span>
           <span class="card-text"><strong>Duel</strong> <span>Défiez un ami par lien</span></span>
         </a></li>
-        <li><div class="card soon">
-          <span class="card-art" aria-hidden="true">?</span>
-          <span class="card-text"><strong>Bientôt</strong> <span>Un nouveau mode se prépare</span></span>
-        </div></li>
       </ul>
     </section>
 
@@ -118,6 +122,7 @@
         <nav class="tabs" aria-label="Modes en solo">
           <a href="#/draw" aria-current="page">Dessin</a>
           <a href="#/route">Trajet</a>
+          <a href="#/mystery">Mystère</a>
         </nav>
         <h2 tabindex="-1">Dessin</h2>
         <p class="lead">Un seul trait par département. Seule la forme est notée, pas la taille : gardez juste le nord en haut.</p>
@@ -133,6 +138,7 @@
         <nav class="tabs" aria-label="Modes en solo">
           <a href="#/draw">Dessin</a>
           <a href="#/route" aria-current="page">Trajet</a>
+          <a href="#/mystery">Mystère</a>
         </nav>
         <h2 tabindex="-1">Trajet</h2>
         <p class="lead">Nommez les départements à traverser pour relier les deux. Les essais économisés servent aux trajets suivants.</p>
@@ -143,6 +149,26 @@
       <div class="art"><svg id="art-route" class="route-map with-progress" viewBox="0 0 1160 996" aria-hidden="true"></svg></div>
     </section>
 
+    <section id="page-mystery" class="page" hidden>
+      <div class="page-main">
+        <nav class="tabs" aria-label="Modes en solo">
+          <a href="#/draw">Dessin</a>
+          <a href="#/route">Trajet</a>
+          <a href="#/mystery" aria-current="page">Mystère</a>
+        </nav>
+        <h2 tabindex="-1">Mystère</h2>
+        <p class="lead">Un département est caché. À chaque essai, vous saurez à quelle distance il se trouve et dans quelle direction.</p>
+        <div class="daily-line">
+          <p><strong id="mystery-daily-number">Mystère du jour</strong> <span id="mystery-daily-status">6 essais, le même pour tous</span></p>
+          <button id="play-mystery-daily" class="primary" type="button" data-play disabled>Jouer</button>
+        </div>
+        <form id="settings-mystery" class="settings" aria-label="Réglages de la partie libre"></form>
+        <p id="record-mystery" class="record-line" role="status"></p>
+        <button id="play-mystery" class="play" type="button" data-play disabled>Mystère au hasard</button>
+      </div>
+      <div class="art"><svg id="art-mystery" class="route-map with-progress" viewBox="0 0 1160 996" aria-hidden="true"></svg></div>
+    </section>
+
     <section id="page-daily" class="page" hidden>
       <div class="page-main">
         <p id="daily-daily-number" class="chip">Défi du jour</p>
@@ -151,6 +177,7 @@
         <p id="daily-daily-status" class="record-line"></p>
         <p id="daily-streak" class="record-line"></p>
         <button id="daily-daily-play" class="primary play" type="button" data-play disabled>Jouer le défi</button>
+        <p class="lead">Et aussi : <a href="#/mystery">le mystère du jour</a>, un département à trouver en 6 essais.</p>
       </div>
       <div class="art"><ol id="daily-cards" class="daily-cards" aria-hidden="true"></ol></div>
     </section>
@@ -224,7 +251,7 @@
       </div>
     </section>
 
-    <section id="route" hidden>
+    <section id="route" class="map-screen" hidden>
       <div class="route-head">
         <p id="route-number" class="eyebrow"></p>
         <h2 id="route-title" tabindex="-1"></h2>
@@ -251,6 +278,34 @@
       <div class="route-foot">
         <ul id="route-named" class="named" aria-label="Départements nommés"></ul>
         <button id="route-hint" class="link" type="button">Coup de pouce (2 essais)</button>
+      </div>
+    </section>
+
+    <section id="mystery" class="map-screen" hidden>
+      <div class="route-head">
+        <p id="mystery-number" class="eyebrow"></p>
+        <h2 id="mystery-title" tabindex="-1"></h2>
+        <p id="mystery-message" class="route-message" role="status"></p>
+      </div>
+      <div class="route-play">
+        <form id="mystery-form" class="route-form">
+          <input id="mystery-field" type="text" maxlength="40" placeholder="Nom ou numéro" aria-label="Nom ou numéro d'un département" role="combobox" aria-expanded="false" aria-controls="mystery-suggestions" aria-autocomplete="list" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" enterkeyhint="go">
+          <button class="primary" type="submit">OK</button>
+          <ul id="mystery-suggestions" class="suggestions" role="listbox" aria-label="Propositions" hidden></ul>
+        </form>
+        <button id="mystery-next" class="primary" type="button" hidden>Mystère suivant</button>
+        <div id="mystery-end" class="route-end" hidden>
+          <p id="mystery-record" class="record"></p>
+          <div class="actions">
+            <button id="mystery-home" type="button">Réglages</button>
+            <button id="mystery-share" type="button">Partager</button>
+            <button id="mystery-replay" class="primary" type="button">Rejouer</button>
+          </div>
+        </div>
+      </div>
+      <svg id="mystery-map" class="route-map with-progress" role="img" aria-label="Carte des essais"></svg>
+      <div class="route-foot">
+        <ol id="mystery-guesses" class="named guesses" reversed aria-label="Départements proposés"></ol>
       </div>
     </section>
 
