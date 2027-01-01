@@ -3,6 +3,9 @@ import { adoucir, animer } from './animation.js';
 import { dessinerCarte, dessinerMiniCarte } from './carte.js';
 import { numeroDuDefi, tempsRestant, texteAPartager, tirerDefi } from './defi.js';
 import { creerZoneDessin } from './dessin.js';
+import {
+  creerMemoireDuels, decoderDuel, encoderDuel, nettoyerPseudo, texteDefi, texteResultat, totalDuel,
+} from './duel.js';
 import { cadrer, chargerDepartements } from './geo.js';
 import { creerProgression, MODES } from './progression.js';
 import { comparer, niveau, reechantillonner } from './score.js';
@@ -35,16 +38,21 @@ const VERDICTS_PARTIE = [
 ];
 
 const $ = (id) => document.getElementById(id);
-const ecrans = [$('accueil'), $('manche'), $('fin')];
+const ecrans = [$('accueil'), $('duel'), $('manche'), $('fin')];
 
 let departements = [];
 let carte = null;
 let miniCarte = null; // situe le département après la validation
 let modeCarte = null; // mode dont la carte montre les scores
-let partie = null; // { mode, numero, tirage, resultats: [{ score, trace, modele, precedent }] }
+// { mode, tirage, resultats: [{ score, dessin, trace, modele, precedent, adverse }] }, avec en plus :
+// - pour le défi : numero
+// - pour un duel : pseudo, adversaire (null tant qu'il n'a pas joué), lien reçu
+let partie = null;
+let duelRecu = null; // { lien, tirage, joueurs } en attente du pseudo
 let minuterie = null; // compte à rebours du mode facile
 let arreterScore = () => {};
 const progression = creerProgression();
+const duels = creerMemoireDuels();
 
 const zone = creerZoneDessin($('dessin'), (etat) => {
   $('etat').textContent = MESSAGES[etat];
@@ -53,7 +61,7 @@ const zone = creerZoneDessin($('dessin'), (etat) => {
 });
 
 const choisirVerdict = (liste, score) => liste.find(([minimum]) => score >= minimum)[1];
-// Le défi se joue sans aide : ses scores comptent sur la carte du mode classique.
+// Défi et duel se jouent sans aide : leurs scores comptent sur la carte du mode classique.
 const modeCompte = () => (partie.mode === 'facile' ? 'facile' : 'classique');
 const totaliser = () => partie.resultats.reduce((somme, { score }) => somme + score, 0);
 
@@ -107,10 +115,142 @@ function ouvrirDefi() {
   }
 }
 
-// Place les deux contours comparés dans le même cadre.
-function superposition(comparaison) {
-  const [trace, modele] = cadrer([comparaison.trace, comparaison.modele]);
-  return { trace, modele };
+// Place les contours comparés dans le même cadre, avec le dessin de
+// l'adversaire s'il y en a un : adverse = { score, trace }.
+function superposition(comparaison, mancheAdverse, contour) {
+  const contours = [comparaison.trace, comparaison.modele];
+  if (mancheAdverse) contours.push(comparer(mancheAdverse.trace, contour).trace);
+  const [trace, modele, traceAdverse] = cadrer(contours);
+  const adverse = mancheAdverse && { score: mancheAdverse.score, trace: traceAdverse };
+  return { trace, modele, adverse };
+}
+
+// --- Duel par lien ---
+
+const codes = () => departements.map(({ code }) => code);
+const adresseDuJeu = () => window.location.origin + window.location.pathname;
+const adresseDuel = (lien) => `${adresseDuJeu()}#duel=${lien}`;
+const departementsDe = (tirage) => tirage.map((code) => departements.find((d) => d.code === code));
+
+// Retire de l'adresse le duel ouvert, pour que recharger n'y revienne pas.
+function viderAdresse() {
+  if (window.location.hash) window.history.replaceState(null, '', window.location.pathname);
+}
+
+// Demande le pseudo, pour lancer un duel ou relever celui qu'on a reçu.
+function demanderPseudo(recu = null) {
+  duelRecu = recu;
+  if (!recu) viderAdresse();
+  const adversaire = recu?.joueurs[0].pseudo;
+  $('duel-titre').textContent = recu ? `${adversaire} vous défie !` : 'Défiez un ami';
+  $('duel-texte').textContent = recu
+    ? 'Dessinez les mêmes 5 départements. Après chaque dessin, vous verrez le sien. Le meilleur total gagne.'
+    : 'Dessinez 5 départements, puis envoyez le lien : votre ami jouera les mêmes. Le meilleur total gagne.';
+  $('duel-jouer').textContent = recu ? 'Relever le défi' : 'Commencer';
+  $('pseudo').value = duels.lirePseudo();
+  afficherEcran($('duel'));
+  donnerFocus('duel-titre');
+}
+
+function commencerDuel(pseudo) {
+  duels.retenirPseudo(pseudo);
+  partie = {
+    mode: 'duel',
+    pseudo,
+    lien: duelRecu?.lien ?? null,
+    adversaire: duelRecu?.joueurs[0] ?? null,
+    tirage: duelRecu ? departementsDe(duelRecu.tirage) : tirer(departements, NB_MANCHES),
+    resultats: [],
+  };
+  afficherEcran($('manche'));
+  commencerManche();
+}
+
+// Lit l'adresse : duel à relever, duel terminé, ou rien.
+function ouvrirLien() {
+  const lien = new URLSearchParams(window.location.hash.slice(1)).get('duel');
+  if (lien === null) return;
+  // Un duel déjà joué sur cet appareil montre son résultat.
+  const duel = decoderDuel(duels.lireResultat(lien) ?? lien, codes());
+  quitterPartie();
+  if (!duel) {
+    revenirAccueil();
+    $('chargement').textContent = 'Ce lien de duel est incomplet. Demandez à votre ami de vous le renvoyer.';
+  } else if (duel.joueurs.length === 1) {
+    demanderPseudo({ lien, ...duel });
+  } else {
+    montrerDuel(duel);
+  }
+}
+
+// Duel terminé, reconstruit depuis un lien.
+function montrerDuel({ tirage, joueurs: [adversaire, joueur] }) {
+  const choisis = departementsDe(tirage);
+  partie = {
+    mode: 'duel',
+    consultation: true,
+    pseudo: joueur.pseudo,
+    adversaire,
+    tirage: choisis,
+    resultats: joueur.manches.map(({ score, trace }, i) => ({
+      score,
+      dessin: trace,
+      ...superposition(comparer(trace, choisis[i].contour), adversaire.manches[i], choisis[i].contour),
+    })),
+  };
+  afficherFin();
+}
+
+const moi = () => ({
+  pseudo: partie.pseudo,
+  manches: partie.resultats.map(({ score, dessin }) => ({ score, trace: dessin })),
+});
+
+function lienDuDuel() {
+  const joueurs = partie.adversaire ? [partie.adversaire, moi()] : [moi()];
+  return encoderDuel({ tirage: partie.tirage.map(({ code }) => code), joueurs }, codes());
+}
+
+function verdictDuel(score, scoreAdverse) {
+  if (score === scoreAdverse) return `Égalité, ${score} partout`;
+  return `${score > scoreAdverse ? 'Gagné' : 'Perdu'}, ${score} à ${scoreAdverse}`;
+}
+
+// Fin d'un duel : en attente de l'adversaire, ou tableau des deux joueurs.
+function afficherFinDuel() {
+  const { adversaire, consultation, pseudo } = partie;
+  const total = totaliser();
+  $('mention').textContent = 'Duel';
+  if (!adversaire) {
+    $('titre-fin').textContent = 'À votre ami de jouer !';
+    $('record').textContent = 'Envoyez-lui le lien : il dessinera les mêmes départements, puis vous renverra le résultat.';
+    $('partager').textContent = 'Envoyer le duel';
+    return;
+  }
+  const totalAdverse = totalDuel(adversaire);
+  const gagnant = total > totalAdverse ? pseudo : adversaire.pseudo;
+  let titre = `${gagnant} l'emporte !`;
+  if (!consultation) titre = total > totalAdverse ? 'Victoire !' : 'Défaite...';
+  if (total === totalAdverse) titre = 'Égalité parfaite !';
+  $('titre-fin').textContent = titre;
+  const scores = [[pseudo, total, totalAdverse], [adversaire.pseudo, totalAdverse, total]];
+  $('score-duel').replaceChildren(...scores.map(([nom, points, autre]) => {
+    const element = document.createElement('li');
+    const valeur = document.createElement('strong');
+    const etiquette = document.createElement('span');
+    valeur.textContent = points;
+    etiquette.textContent = nom;
+    element.classList.toggle('gagnant', points > autre);
+    element.append(etiquette, valeur);
+    return element;
+  }));
+  $('record').textContent = consultation ? '' : `Renvoyez le résultat à ${adversaire.pseudo} !`;
+  $('partager').textContent = consultation ? 'Partager' : 'Envoyer le résultat';
+  if (!consultation) {
+    const resultat = lienDuDuel();
+    duels.retenirResultat(partie.lien, resultat);
+    window.history.replaceState(null, '', adresseDuel(resultat)); // recharger montre le résultat
+  }
 }
 
 function commencerManche() {
@@ -157,7 +297,9 @@ function afficherTableau() {
     }
     return pastille;
   }));
-  $('points').textContent = totaliser();
+  const jouees = partie.adversaire?.manches.slice(0, partie.resultats.length);
+  $('points').textContent = jouees ? `${totaliser()} à ${totalDuel({ manches: jouees })}` : totaliser();
+  $('unite').hidden = Boolean(jouees);
 }
 
 // Bascule entre les éléments du dessin et ceux qui suivent la validation.
@@ -174,10 +316,12 @@ function afficherResultat(visible) {
 
 function valider() {
   const dessin = reechantillonner(zone.lireContour());
-  const comparaison = comparer(dessin, departementEnCours().contour);
-  const { trace, modele } = superposition(comparaison);
+  const { contour } = departementEnCours();
+  const comparaison = comparer(dessin, contour);
+  const mancheAdverse = partie.adversaire?.manches[partie.resultats.length];
+  const { trace, modele, adverse } = superposition(comparaison, mancheAdverse, contour);
   const { score } = comparaison;
-  const verdict = choisirVerdict(VERDICTS, score);
+  const verdict = adverse ? verdictDuel(score, adverse.score) : choisirVerdict(VERDICTS, score);
   // Enregistré tout de suite : quitter la partie ne perd pas ce score.
   const precedent = progression.enregistrerManche(modeCompte(), departementEnCours().code, score);
   if (partie.mode === 'defi') {
@@ -185,11 +329,14 @@ function valider() {
     progression.enregistrerDefi(partie.numero, { score, trace: arrondi });
   }
   miniCarte.situer(departementEnCours().code);
-  // Pas de gain affiché pour le défi : il serait incomplet après une reprise.
-  const gain = partie.mode === 'defi' ? undefined : precedent;
-  partie.resultats.push({ score, trace, modele, precedent: gain });
+  // Pas de gain affiché pour le défi (incomplet après une reprise) ni en duel.
+  const gain = ['defi', 'duel'].includes(partie.mode) ? undefined : precedent;
+  partie.resultats.push({ score, dessin, trace, modele, adverse, precedent: gain });
 
-  zone.reveler(dessin, trace, modele);
+  $('legende-trace').textContent = adverse ? 'Vous' : 'Votre tracé'; // trois légendes : moins de place
+  $('legende-adverse').hidden = !adverse;
+  $('legende-adverse').textContent = partie.adversaire?.pseudo ?? '';
+  zone.reveler(dessin, trace, modele, adverse?.trace);
   $('etat').textContent = `Score : ${score} / 100. ${verdict}`;
   $('verdict').textContent = verdict;
   $('resultat').dataset.niveau = niveau(score);
@@ -223,10 +370,22 @@ function afficherFin() {
   $('total').textContent = total;
   $('mention').textContent = titrePartie();
   $('partager').textContent = 'Partager';
-  $('rejouer').hidden = partie.mode === 'defi';
-  $('partager').classList.toggle('principal', partie.mode === 'defi');
+  $('record').classList.remove('nouveau');
   if (partie.mode === 'defi') afficherSerie();
+  else if (partie.mode === 'duel') afficherFinDuel();
   else afficherRecord(total);
+
+  const duel = partie.mode === 'duel';
+  const aEnvoyer = duel && !partie.consultation;
+  $('bloc-total').hidden = duel && Boolean(partie.adversaire);
+  $('score-duel').hidden = !$('bloc-total').hidden;
+  $('rejouer').textContent = duel ? 'Revanche' : 'Rejouer';
+  $('rejouer').hidden = partie.mode === 'defi' || (duel && !partie.adversaire);
+  // Le bouton jaune est celui qu'on attend : partager un défi ou un duel, sinon rejouer.
+  const partageDAbord = partie.mode === 'defi' || aEnvoyer;
+  $('partager').classList.toggle('principal', partageDAbord);
+  $('partager').classList.toggle('large', aEnvoyer);
+  $('rejouer').classList.toggle('principal', !partageDAbord);
   $('details').replaceChildren(...partie.tirage.map(creerVignette));
   afficherEcran($('fin'));
   donnerFocus('titre-fin');
@@ -242,41 +401,53 @@ function afficherRecord(total) {
 function afficherSerie() {
   const { serie } = progression.lireDefi(partie.numero);
   const jours = serie > 1 ? `${serie} jours de suite ! ` : '';
-  $('record').classList.remove('nouveau');
   $('record').textContent = `${jours}Prochain défi dans ${tempsRestant()}`;
+}
+
+function texteDuPartage() {
+  if (partie.mode === 'duel') {
+    const adresse = adresseDuel(lienDuDuel());
+    return partie.adversaire ? texteResultat([partie.adversaire, moi()], adresse) : texteDefi(moi(), adresse);
+  }
+  const titre = { defi: `défi n° ${partie.numero}`, facile: 'mode facile', classique: 'mode classique' }[partie.mode];
+  return texteAPartager(titre, partie.resultats.map(({ score }) => score), adresseDuJeu());
 }
 
 // Menu de partage sur téléphone, copie dans le presse-papiers ailleurs.
 async function partager() {
-  const titre = { defi: `défi n° ${partie.numero}`, facile: 'mode facile', classique: 'mode classique' }[partie.mode];
-  const adresse = window.location.origin + window.location.pathname;
-  const texte = texteAPartager(titre, partie.resultats.map(({ score }) => score), adresse);
+  const partagee = partie; // le joueur peut changer d'écran pendant le partage
+  const texte = texteDuPartage();
   const tactile = window.matchMedia('(pointer: coarse)').matches;
   if (tactile && navigator.share) {
     try {
       await navigator.share({ text: texte });
+      partagee.envoyee = true;
       return;
     } catch (erreur) {
       if (erreur.name === 'AbortError') return; // partage annulé par le joueur
     }
   }
+  // En duel, le lien seul : il doit s'ouvrir une fois collé dans la barre d'adresse.
+  const copie = partie.mode === 'duel' ? adresseDuel(lienDuDuel()) : texte;
   try {
-    await navigator.clipboard.writeText(texte);
-    $('partager').textContent = 'Copié !';
+    await navigator.clipboard.writeText(copie);
+    $('partager').textContent = partie.mode === 'duel' ? 'Lien copié, envoyez-le !' : 'Copié !';
   } catch {
-    window.prompt('Copiez votre résultat :', texte);
+    window.prompt(partagee.mode === 'duel' ? 'Copiez ce lien :' : 'Copiez votre résultat :', copie);
   }
+  partagee.envoyee = true;
 }
 
 // Résumé d'une manche : les deux contours superposés, le nom et le score.
 function creerVignette({ code, nom }, i) {
-  const { score, trace, modele, precedent } = partie.resultats[i];
+  const { score, trace, modele, precedent, adverse } = partie.resultats[i];
   const element = document.createElement('li');
   const chemin = (contour) =>
     `M${contour.map((p) => p.map((v) => (v * 100).toFixed(1)).join(' ')).join('L')}Z`;
   element.innerHTML = `
     <svg viewBox="0 0 100 100" aria-hidden="true">
       <path class="modele" d="${chemin(modele)}"/>
+      ${adverse ? `<path class="adverse" d="${chemin(adverse.trace)}"/>` : ''}
       <path class="trace" d="${chemin(trace)}"/>
     </svg>
     <span class="plaque"></span>
@@ -289,6 +460,17 @@ function creerVignette({ code, nom }, i) {
   else if (score > precedent) element.querySelector('.gain').textContent = `+${score - precedent}`;
   element.querySelector('strong').textContent = score;
   element.querySelector('strong').dataset.niveau = niveau(score);
+  if (adverse) {
+    const scoreAdverse = document.createElement('strong');
+    scoreAdverse.className = 'contre';
+    scoreAdverse.textContent = adverse.score;
+    scoreAdverse.dataset.niveau = niveau(adverse.score);
+    element.append(scoreAdverse);
+    element.querySelector('strong').classList.toggle('perdant', score < adverse.score);
+    scoreAdverse.classList.toggle('perdant', adverse.score < score);
+    const gagnant = score > adverse.score ? partie.pseudo : partie.adversaire.pseudo;
+    element.querySelector('.gain').textContent = score === adverse.score ? 'Égalité' : gagnant;
+  }
   return element;
 }
 
@@ -331,11 +513,17 @@ function afficherDefi() {
   $('defi-valeur').textContent = fini ? total : `n° ${numero}`;
 }
 
-function revenirAccueil() {
+function quitterPartie() {
   clearTimeout(minuterie);
   arreterScore();
   $('compte').hidden = true;
   zone.recommencer();
+}
+
+function revenirAccueil() {
+  quitterPartie();
+  viderAdresse();
+  $('chargement').textContent = '';
   afficherProgression();
   afficherEcran($('accueil'));
   donnerFocus('jouer-defi');
@@ -344,6 +532,15 @@ function revenirAccueil() {
 $('jouer-defi').addEventListener('click', ouvrirDefi);
 $('jouer').addEventListener('click', () => commencerPartie('classique'));
 $('jouer-facile').addEventListener('click', () => commencerPartie('facile'));
+$('jouer-duel').addEventListener('click', () => demanderPseudo());
+$('formulaire-duel').addEventListener('submit', (e) => {
+  e.preventDefault();
+  const pseudo = nettoyerPseudo($('pseudo').value);
+  $('pseudo').value = pseudo;
+  if (pseudo) commencerDuel(pseudo);
+  else $('formulaire-duel').reportValidity();
+});
+$('duel-annuler').addEventListener('click', revenirAccueil);
 $('recommencer').addEventListener('click', () => {
   zone.recommencer();
   donnerFocus('nom');
@@ -355,9 +552,16 @@ $('quitter').addEventListener('click', () => {
   const perdue = partie.mode !== 'defi' && partie.resultats.length > 0;
   if (!perdue || window.confirm('Quitter la partie en cours ?')) revenirAccueil();
 });
-$('rejouer').addEventListener('click', () => commencerPartie(partie.mode));
+$('rejouer').addEventListener('click', () => {
+  if (partie.mode === 'duel') demanderPseudo();
+  else commencerPartie(partie.mode);
+});
 $('partager').addEventListener('click', partager);
-$('accueil-retour').addEventListener('click', revenirAccueil);
+$('accueil-retour').addEventListener('click', () => {
+  const lienPerdu = partie.mode === 'duel' && !partie.adversaire && !partie.envoyee;
+  if (!lienPerdu || window.confirm("Vous n'avez pas envoyé le lien : ce duel sera perdu. Quitter ?")) revenirAccueil();
+});
+window.addEventListener('hashchange', ouvrirLien); // lien ouvert dans un onglet où le jeu tourne déjà
 for (const mode of MODES) {
   $(`carte-${mode}`).addEventListener('click', () => afficherProgression(mode));
 }
@@ -380,12 +584,14 @@ document.addEventListener('visibilitychange', actualiser);
 try {
   departements = await chargerDepartements();
   $('jouer-defi').disabled = false;
+  $('jouer-duel').disabled = false;
   $('jouer').disabled = false;
   $('jouer-facile').disabled = false;
   $('chargement').textContent = '';
   miniCarte = dessinerMiniCarte($('mini-carte'), departements);
   carte = dessinerCarte($('carte'), departements);
   afficherProgression();
+  ouvrirLien();
 } catch (erreur) {
   console.error(erreur);
   if (departements.length === 0) {

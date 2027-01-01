@@ -14,6 +14,8 @@ français, le jeu note la précision de votre tracé.
   mais l'orientation compte : gardez le nord en haut.
 - Le défi du jour propose les mêmes 5 départements à tout le monde, avec un seul
   essai par jour. Il se reprend là où on l'a laissé.
+- En duel, vous dessinez 5 départements puis envoyez un lien à un ami, qui joue les
+  mêmes et voit vos dessins après chaque manche. Le meilleur total gagne.
 - En mode facile, la silhouette s'affiche 3 secondes avant de dessiner.
 
 ## Lancer en local
@@ -54,6 +56,7 @@ perl -pi -e 's/\?v=(\d+)/"?v=".($1+1)/ge' index.html
 | `js/geo.js` | Chargement et projection des contours |
 | `js/carte.js` | Carte de France en relief |
 | `js/defi.js` | Défi du jour : tirage selon la date, texte à partager |
+| `js/duel.js` | Duel : tout est encodé dans le lien, sans serveur |
 | `js/progression.js` | Records, meilleurs scores et avancement du défi |
 | `js/animation.js` | Animations |
 | `js/score.js` | Calcul du score |
