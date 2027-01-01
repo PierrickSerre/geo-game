@@ -1,12 +1,14 @@
 // Pages of the platform: home, one page per mode and the player's map. Games have their own screens.
 import { overlay, sketch, thumbnail } from './art.js';
 import { dailyNumber, pickDaily, timeLeft } from './daily.js';
+import { DUEL_MODES } from './duel.js';
 import { drawMap, drawRouteMap } from './map.js';
 import { MODES, MYSTERY_TRIES } from './progress.js';
 import { findNeighbors, shortestPath } from './route.js';
 import { compare, level } from './score.js';
 import { isRanked, SETTINGS } from './settings.js';
 
+const SOLO_MODES = ['draw', 'route', 'mystery'];
 const DAILY_ROUNDS = 5;
 const SKETCHED = { draw: '29', duel: '50' }; // departments with a familiar shape
 const SAMPLE_ROUTE = ['33', '21'];
@@ -32,12 +34,13 @@ export function createPages({ progress, settings }) {
   let departments = []; // empty while loading
   let mapMode = null;   // mode whose scores are shown on the player's map
   let playerMap = null;
-  const illustrated = new Set(); // pages whose illustrations are ready
+  const illustrated = new Set(); // illustrations already drawn
 
   // --- Settings ---
 
-  function buildSettings(mode) {
-    $(`settings-${mode}`).replaceChildren(...Object.entries(SETTINGS[mode])
+  // One row of choices per setting. onChange() is called after each choice.
+  function buildSettings(element, mode, onChange = () => {}) {
+    element.replaceChildren(...Object.entries(SETTINGS[mode])
       .map(([name, { label, options }]) => {
         const group = make('fieldset');
         const choices = make('div', '', { class: 'choices' });
@@ -47,7 +50,7 @@ export function createPages({ progress, settings }) {
           input.checked = settings.get(mode)[name] === value;
           input.addEventListener('change', () => {
             settings.set(mode, name, value);
-            renderRecord(mode);
+            onChange();
           });
           choice.append(input, make('span', text));
           choices.append(choice);
@@ -55,6 +58,38 @@ export function createPages({ progress, settings }) {
         group.append(make('legend', label), choices);
         return group;
       }));
+  }
+
+  // Settings of a received duel, which cannot be changed.
+  function listSettings(element, mode, values) {
+    element.replaceChildren(...Object.entries(SETTINGS[mode]).map(([name, { label, options }]) => {
+      const row = make('p', label, { class: 'setting' });
+      row.append(make('b', options.find(([value]) => value === values[name])[1]));
+      return row;
+    }));
+  }
+
+  // --- Duel ---
+
+  // received: the duel to take up, or null to start one.
+  function renderDuel(received) {
+    $('duel-title').textContent = received ? `${received.players[0].nickname} vous défie !` : 'Défiez un ami';
+    $('duel-play').textContent = received ? 'Relever le défi' : 'Commencer';
+    if (received) listSettings($('settings-duel'), 'duel', received);
+    else buildSettings($('settings-duel'), 'duel', () => renderDuelMode(null));
+    renderDuelMode(received);
+  }
+
+  // What depends on the mode of the duel.
+  function renderDuelMode(received) {
+    const mode = received?.mode ?? settings.get('duel').mode;
+    const { start, accept, rule } = DUEL_MODES[mode];
+    $('duel-text').textContent = `${received ? accept : start} ${rule}`;
+    const rows = $('settings-duel-mode');
+    if (received) listSettings(rows, `duel-${mode}`, received.settings);
+    else buildSettings(rows, `duel-${mode}`);
+    for (const m of SOLO_MODES) $(`art-duel-${m}`).toggleAttribute('hidden', m !== mode);
+    illustrate(`duel-${mode}`);
   }
 
   // Record played for with the current settings, if they allow one.
@@ -223,17 +258,19 @@ export function createPages({ progress, settings }) {
       $('card-route').setAttribute('viewBox', [x - 60, y - 75, width + 120, height + 150].join(' '));
     },
     draw: () => { $('art-draw').innerHTML = sketch(outlineOf(SKETCHED.draw)); },
-    duel: () => { $('art-duel').innerHTML = sketch(outlineOf(SKETCHED.duel), true); },
+    'duel-draw': () => { $('art-duel-draw').innerHTML = sketch(outlineOf(SKETCHED.duel), true); },
+    'duel-route': () => drawSampleRoute($('art-duel-route')),
+    'duel-mystery': () => drawSampleMystery($('art-duel-mystery')),
     route: () => drawSampleRoute($('art-route')),
     mystery: () => drawSampleMystery($('art-mystery')),
-    daily: () => {},
     map: () => { playerMap = drawMap($('map'), departments); },
   };
 
-  function illustrate(page) {
-    if (departments.length === 0 || illustrated.has(page)) return;
-    illustrated.add(page);
-    illustrations[page]();
+  // name: a page, or a mode of the duel page.
+  function illustrate(name) {
+    if (departments.length === 0 || illustrated.has(name) || !illustrations[name]) return;
+    illustrated.add(name);
+    illustrations[name]();
   }
 
   const renderers = {
@@ -248,18 +285,18 @@ export function createPages({ progress, settings }) {
       renderRecord('mystery');
     },
     daily: renderDaily,
-    duel: () => {},
+    duel: renderDuel,
     map: () => renderMap(),
   };
 
-  for (const mode of Object.keys(SETTINGS)) buildSettings(mode);
+  for (const mode of SOLO_MODES) buildSettings($(`settings-${mode}`), mode, () => renderRecord(mode));
   for (const mode of MODES) $(`map-${mode}`).addEventListener('click', () => renderMap(mode));
 
   return {
-    // Updates a page already on screen.
-    render(page) {
+    // Updates a page already on screen. received: for the duel page.
+    render(page, received = null) {
       illustrate(page);
-      renderers[page]();
+      renderers[page](received);
     },
     // Updates what depends on the time.
     refresh() {

@@ -1,12 +1,77 @@
-// Duel by link: the whole duel (departments, scores and drawings) fits in the URL, without a
-// server. Pure functions, except the store at the end of the file.
+// Duel by link: the whole duel (departments, settings, scores and drawings) fits in the URL, without
+// a server. Pure functions, except the store at the end of the file.
 import { fitToFrame } from './geo.js';
 import { level, resample } from './score.js';
+import { baseSettings, SETTINGS } from './settings.js';
 
-const VERSION = 1;
-const ROUND_COUNT = 5;
+const VERSION = 2;
 const POINT_COUNT = 48; // per drawing: faithful enough, and the link stays short
 const NICKNAME_LENGTH = 12;
+const ISOLATED = ['2A', '2B']; // no route can reach them
+
+// Rules and texts of each mode. lowest: the lowest total wins. The order is part of the links.
+export const DUEL_MODES = {
+  draw: {
+    name: 'Dessin',
+    rounds: 5,
+    lowest: false,
+    rule: 'Le meilleur total gagne.',
+    start: 'Dessinez 5 départements, puis envoyez le lien : votre ami dessinera les mêmes.',
+    accept: 'Dessinez les mêmes 5 départements. Après chaque dessin, vous verrez le sien.',
+    sent: 'Envoyez-lui le lien : il dessinera les mêmes départements, puis vous renverra le résultat.',
+    unit: () => 'pts',
+    brag: (total) => `J'ai fait ${total}/500 en dessinant 5 départements de mémoire.`,
+  },
+  route: {
+    name: 'Trajet',
+    rounds: 3,
+    steps: [3, 5, 7], // departments to cross, at best
+    lowest: true,
+    rule: 'Le moins de départements en trop gagne.',
+    start: 'Jouez 3 trajets, puis envoyez le lien : votre ami aura les mêmes.',
+    accept: 'Jouez les mêmes 3 trajets. Après chacun, vous verrez le sien.',
+    sent: 'Envoyez-lui le lien : il jouera les mêmes trajets, puis vous renverra le résultat.',
+    unit: () => 'en trop',
+    brag: (total) => `3 trajets à travers la France, ${total} département${total > 1 ? 's' : ''} en trop.`,
+  },
+  mystery: {
+    name: 'Mystère',
+    rounds: 3,
+    lowest: true,
+    rule: "Le moins d'essais gagne.",
+    start: 'Cherchez 3 départements cachés, puis envoyez le lien : votre ami aura les mêmes.',
+    accept: 'Cherchez les mêmes 3 départements cachés. Après chacun, vous verrez ses essais.',
+    sent: 'Envoyez-lui le lien : il cherchera les mêmes départements, puis vous renverra le résultat.',
+    unit: (count) => (count > 1 ? 'essais' : 'essai'),
+    brag: (total) => `3 départements mystères, ${total} essais.`,
+  },
+};
+const MODE_NAMES = Object.keys(DUEL_MODES);
+
+// "3 en trop"
+export const withUnit = (mode, score) => `${score} ${DUEL_MODES[mode].unit(score)}`;
+
+// Positive if score a beats score b, negative if it loses, 0 for a tie.
+export const compareScores = (mode, a, b) => (DUEL_MODES[mode].lowest ? b - a : a - b);
+
+// Level of a round, which sets its color.
+export function roundLevel(mode, score, settings) {
+  if (mode === 'draw') return level(score);
+  const allowed = mode === 'route' ? settings.spare : settings.tries;
+  if (score > allowed) return 'low'; // lost
+  return score <= (mode === 'route' ? 0 : allowed / 2) ? 'high' : 'medium';
+}
+
+// "Gagné, 80 à 60", or "Gagné : 1 en trop contre 3" when the lowest score wins.
+export function roundVerdict(mode, score, rivalScore) {
+  const result = compareScores(mode, score, rivalScore);
+  if (mode === 'draw') {
+    if (result === 0) return `Égalité, ${score} partout`;
+    return `${result > 0 ? 'Gagné' : 'Perdu'}, ${score} à ${rivalScore}`;
+  }
+  if (result === 0) return `Égalité : ${withUnit(mode, score)} partout`;
+  return `${result > 0 ? 'Gagné' : 'Perdu'} : ${withUnit(mode, score)} contre ${rivalScore}`;
+}
 
 // Removes invisible characters and truncates without breaking an emoji.
 export function cleanNickname(text) {
@@ -14,17 +79,32 @@ export function cleanNickname(text) {
   return [...clean].slice(0, NICKNAME_LENGTH).join('').trim();
 }
 
-// duel: { picks: [code, ...], players: [{ nickname, rounds: [{ score, trace }] }] } One player: a
-// challenge to take up. Two players: a finished duel. codes: every department code, always in the
-// same order.
-export function encodeDuel({ picks, players }, codes) {
-  const bytes = [VERSION, ...picks.map((code) => codes.indexOf(code)), players.length];
+// duel: { mode, settings, picks, players: [{ nickname, rounds }] }. One player: a challenge to take
+// up. Two players: a finished duel. picks: codes, or [start, end] pairs for routes. rounds: [{ score,
+// trace }] for drawings, trace being null when time was up; otherwise [{ score, codes }], codes being
+// the departments named. codes: every department code, always in the same order.
+export function encodeDuel({ mode, settings, picks, players }, codes) {
+  const indexOf = (code) => codes.indexOf(code);
+  const bytes = [
+    VERSION,
+    MODE_NAMES.indexOf(mode),
+    ...Object.keys(SETTINGS[`duel-${mode}`]).map((name) => settings[name]),
+    ...picks.flat().map(indexOf),
+    players.length,
+  ];
   for (const { nickname, rounds } of players) {
     const name = new TextEncoder().encode(cleanNickname(nickname));
     bytes.push(name.length, ...name);
-    for (const { score, trace } of rounds) {
-      const [points] = fitToFrame([resample(trace, POINT_COUNT)], 0);
-      bytes.push(score, ...points.flat().map((v) => Math.round(v * 255)));
+    for (const round of rounds) {
+      bytes.push(round.score);
+      if (mode !== 'draw') {
+        bytes.push(round.codes.length, ...round.codes.map(indexOf));
+      } else if (round.trace) {
+        const [points] = fitToFrame([resample(round.trace, POINT_COUNT)], 0);
+        bytes.push(1, ...points.flat().map((v) => Math.round(v * 255)));
+      } else {
+        bytes.push(0);
+      }
     }
   }
   bytes.push(...checksum(bytes));
@@ -32,7 +112,8 @@ export function encodeDuel({ picks, players }, codes) {
     .replaceAll('+', '-').replaceAll('/', '_').replaceAll('=', '');
 }
 
-// Returns the duel, or null if the link is incomplete or damaged.
+// Returns the duel, or null if the link is incomplete or damaged. Links of the first version, with
+// drawings only, still work.
 export function decodeDuel(text, codes) {
   let bytes;
   try {
@@ -42,32 +123,68 @@ export function decodeDuel(text, codes) {
     return null;
   }
   const sum = bytes.splice(-2);
-  if (bytes[0] !== VERSION || `${sum}` !== `${checksum(bytes)}`) return null;
+  const version = bytes[0];
+  if (![1, VERSION].includes(version) || `${sum}` !== `${checksum(bytes)}`) return null;
 
   let position = 1;
   const read = (count) => bytes.slice(position, position += count);
-  const picks = read(ROUND_COUNT).map((i) => codes[i]);
-  const [playerCount] = read(1);
-  if (picks.includes(undefined) || new Set(picks).size !== ROUND_COUNT) return null;
-  if (playerCount !== 1 && playerCount !== 2) return null;
+  const mode = version === 1 ? 'draw' : MODE_NAMES[read(1)[0]];
+  if (!mode) return null;
+  const settings = baseSettings(`duel-${mode}`);
+  if (version > 1) {
+    for (const [name, { options }] of Object.entries(SETTINGS[`duel-${mode}`])) {
+      [settings[name]] = read(1);
+      if (!options.some(([value]) => value === settings[name])) return null;
+    }
+  }
 
+  const { rounds: roundCount } = DUEL_MODES[mode];
+  const picks = [];
+  for (let i = 0; i < roundCount; i++) {
+    const pick = read(mode === 'route' ? 2 : 1).map((index) => codes[index]);
+    if (pick.length === 0 || pick.includes(undefined)) return null;
+    if (mode === 'route' && (pick[0] === pick[1] || pick.some((code) => ISOLATED.includes(code)))) return null;
+    picks.push(mode === 'route' ? pick : pick[0]);
+  }
+  if (mode !== 'route' && new Set(picks).size !== roundCount) return null;
+
+  function readDrawing() {
+    const [score] = read(1);
+    const drawn = version === 1 || read(1)[0] === 1;
+    if (!(score <= 100)) return null;
+    if (!drawn) return { score, trace: null };
+    const values = read(2 * POINT_COUNT);
+    if (values.length !== 2 * POINT_COUNT) return null;
+    if (Math.max(...values) - Math.min(...values) < 50) return null; // drawing with no extent
+    return {
+      score,
+      trace: Array.from({ length: POINT_COUNT }, (_, i) => [values[2 * i] / 255, values[2 * i + 1] / 255]),
+    };
+  }
+
+  function readNamed() {
+    const [score, count] = read(2);
+    const named = read(count).map((index) => codes[index]);
+    const allowed = mode === 'route' ? settings.spare : settings.tries;
+    if (!(score <= allowed + 1) || named.length !== count || named.includes(undefined)) return null;
+    return { score, codes: named };
+  }
+
+  const [playerCount] = read(1);
+  if (playerCount !== 1 && playerCount !== 2) return null;
   const players = [];
   for (let j = 0; j < playerCount; j++) {
     const [size] = read(1);
     const nickname = cleanNickname(new TextDecoder().decode(new Uint8Array(read(size)))) || 'Anonyme';
     const rounds = [];
-    for (let m = 0; m < ROUND_COUNT; m++) {
-      const [score] = read(1);
-      const values = read(2 * POINT_COUNT);
-      if (!(score <= 100) || values.length !== 2 * POINT_COUNT) return null;
-      if (Math.max(...values) - Math.min(...values) < 50) return null; // drawing with no extent
-      const trace = Array.from({ length: POINT_COUNT }, (_, i) =>
-        [values[2 * i] / 255, values[2 * i + 1] / 255]);
-      rounds.push({ score, trace });
+    for (let i = 0; i < roundCount; i++) {
+      const round = mode === 'draw' ? readDrawing() : readNamed();
+      if (!round) return null;
+      rounds.push(round);
     }
     players.push({ nickname, rounds });
   }
-  return position === bytes.length ? { picks, players } : null;
+  return position === bytes.length ? { mode, settings, picks, players } : null;
 }
 
 // Fletcher checksum: detects a link that was cut or badly copied.
@@ -83,15 +200,21 @@ function checksum(bytes) {
 
 export const duelTotal = ({ rounds }) => rounds.reduce((sum, { score }) => sum + score, 0);
 
-export function challengeText(player, url) {
-  return `Je te défie sur Geografix ! J'ai fait ${duelTotal(player)}/500 en dessinant 5 départements de mémoire. À toi :\n${url}`;
+export function challengeText(mode, player, url) {
+  return `Je te défie sur Geografix ! ${DUEL_MODES[mode].brag(duelTotal(player))} À toi :\n${url}`;
 }
 
-export function resultText([a, b], url) {
+export function resultText({ mode, settings, players: [a, b] }, url) {
   const squares = { high: '🟩', medium: '🟨', low: '🟥' };
-  const line = (j) => `${j.rounds.map(({ score }) => squares[level(score)]).join('')} ${duelTotal(j)} ${j.nickname}`;
-  const [first, second] = duelTotal(b) > duelTotal(a) ? [b, a] : [a, b];
-  return `Duel Geografix\n${line(first)}\n${line(second)}\n${url}`;
+  const total = (player) => (mode === 'draw' ? duelTotal(player) : withUnit(mode, duelTotal(player)));
+  const line = (player) => [
+    player.rounds.map(({ score }) => squares[roundLevel(mode, score, settings)]).join(''),
+    total(player),
+    player.nickname,
+  ].join(' ');
+  const [first, second] = compareScores(mode, duelTotal(b), duelTotal(a)) > 0 ? [b, a] : [a, b];
+  const title = mode === 'draw' ? 'Duel Geografix' : `Duel Geografix, ${DUEL_MODES[mode].name.toLowerCase()}`;
+  return `${title}\n${line(first)}\n${line(second)}\n${url}`;
 }
 
 // Keeps the nickname and the duels already played: opening a link again then shows the result,

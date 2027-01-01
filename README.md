@@ -13,8 +13,9 @@ from one to another. The game itself is in French.
   Settings: outline shown for 3 seconds before drawing, number of departments, time limit.
 - **Daily challenge**: the same 5 departments for everyone, one try per day. It resumes where you
   left it.
-- **Duel**: draw 5 departments, then send a link to a friend, who plays the same ones and sees your
-  drawings after each round. The best total wins.
+- **Duel**: play 5 drawings, 3 routes or 3 mysteries, then send a link to a friend, who plays the same
+  ones and sees what you did after each round. The best drawings win, or the fewest extra departments
+  (route) or guesses (mystery). The settings chosen apply to both players.
 - **Route**: name the departments to cross to link two of them. Each completed route leads to a longer
   one, and the tries you save carry over. Settings: hidden borders, spare tries, time limit.
 - **Mystery**: find the hidden department. Each guess gives its distance and the direction to follow. One
@@ -57,7 +58,7 @@ perl -pi -e 's/\?v=(\d+)/"?v=".($1+1)/ge' index.html
 | `js/game.js` | Entry point: flow of a drawing game, links between pages and games |
 | `js/navigation.js` | Addresses of the pages and games, back button |
 | `js/pages.js` | Home, page of each mode and player's map |
-| `js/settings.js` | Settings of the solo modes, kept in the browser |
+| `js/settings.js` | Settings of the modes and duels, kept in the browser |
 | `js/clock.js` | Time limit |
 | `js/dialog.js` | Confirmation window |
 | `js/art.js` | Overlaid outlines: round summaries and illustrations |
@@ -70,6 +71,7 @@ perl -pi -e 's/\?v=(\d+)/"?v=".($1+1)/ge' index.html
 | `js/route-screen.js` | Route mode screen |
 | `js/mystery.js` | Mystery mode: distances, directions and tries |
 | `js/mystery-screen.js` | Mystery mode screen |
+| `js/rival.js` | Duel on the map: departments named by the opponent |
 | `js/department-field.js` | Input of a department, with suggestions |
 | `js/share.js` | Share menu or copy |
 | `js/progress.js` | Records, best scores and daily challenge progress |

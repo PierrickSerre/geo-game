@@ -23,30 +23,31 @@
   <link rel="preload" href="fonts/rubik-italic.woff2" as="font" type="font/woff2" crossorigin>
   <!-- On every release, increase every ?v= number below: browsers then reload all
        files together, instead of mixing old cached versions with new ones. -->
-  <link rel="stylesheet" href="style.css?v=10">
+  <link rel="stylesheet" href="style.css?v=11">
   <script type="importmap">
     {
       "imports": {
-        "./js/animation.js": "./js/animation.js?v=10",
-        "./js/art.js": "./js/art.js?v=10",
-        "./js/clock.js": "./js/clock.js?v=10",
-        "./js/map.js": "./js/map.js?v=10",
-        "./js/mystery.js": "./js/mystery.js?v=10",
-        "./js/mystery-screen.js": "./js/mystery-screen.js?v=10",
-        "./js/daily.js": "./js/daily.js?v=10",
-        "./js/department-field.js": "./js/department-field.js?v=10",
-        "./js/dialog.js": "./js/dialog.js?v=10",
-        "./js/drawing.js": "./js/drawing.js?v=10",
-        "./js/duel.js": "./js/duel.js?v=10",
-        "./js/navigation.js": "./js/navigation.js?v=10",
-        "./js/pages.js": "./js/pages.js?v=10",
-        "./js/settings.js": "./js/settings.js?v=10",
-        "./js/route-screen.js": "./js/route-screen.js?v=10",
-        "./js/geo.js": "./js/geo.js?v=10",
-        "./js/share.js": "./js/share.js?v=10",
-        "./js/progress.js": "./js/progress.js?v=10",
-        "./js/score.js": "./js/score.js?v=10",
-        "./js/route.js": "./js/route.js?v=10"
+        "./js/animation.js": "./js/animation.js?v=11",
+        "./js/art.js": "./js/art.js?v=11",
+        "./js/clock.js": "./js/clock.js?v=11",
+        "./js/map.js": "./js/map.js?v=11",
+        "./js/mystery.js": "./js/mystery.js?v=11",
+        "./js/mystery-screen.js": "./js/mystery-screen.js?v=11",
+        "./js/daily.js": "./js/daily.js?v=11",
+        "./js/department-field.js": "./js/department-field.js?v=11",
+        "./js/dialog.js": "./js/dialog.js?v=11",
+        "./js/drawing.js": "./js/drawing.js?v=11",
+        "./js/duel.js": "./js/duel.js?v=11",
+        "./js/navigation.js": "./js/navigation.js?v=11",
+        "./js/pages.js": "./js/pages.js?v=11",
+        "./js/settings.js": "./js/settings.js?v=11",
+        "./js/rival.js": "./js/rival.js?v=11",
+        "./js/route-screen.js": "./js/route-screen.js?v=11",
+        "./js/geo.js": "./js/geo.js?v=11",
+        "./js/share.js": "./js/share.js?v=11",
+        "./js/progress.js": "./js/progress.js?v=11",
+        "./js/score.js": "./js/score.js?v=11",
+        "./js/route.js": "./js/route.js?v=11"
       }
     }
   </script>
@@ -59,7 +60,7 @@
       }
     }, true);
   </script>
-  <script type="module" src="js/game.js?v=10"></script>
+  <script type="module" src="js/game.js?v=11"></script>
 </head>
 <body data-screen="page-home">
   <header class="topbar">
@@ -187,11 +188,19 @@
         <p class="chip">Duel</p>
         <h2 id="duel-title" tabindex="-1">Défiez un ami</h2>
         <p id="duel-text" class="lead"></p>
+        <div class="settings" role="group" aria-label="Réglages du duel">
+          <div id="settings-duel"></div>
+          <div id="settings-duel-mode"></div>
+        </div>
         <label for="nickname">Votre pseudo</label>
         <input id="nickname" type="text" maxlength="12" required pattern=".*\S.*" title="Entrez un pseudo" autocomplete="nickname" autocapitalize="words" spellcheck="false" enterkeyhint="go">
         <button id="duel-play" class="primary play" type="submit" data-play disabled>Commencer</button>
       </form>
-      <div class="art"><div id="art-duel" class="paper" aria-hidden="true"></div></div>
+      <div class="art">
+        <div id="art-duel-draw" class="paper" aria-hidden="true"></div>
+        <svg id="art-duel-route" class="route-map with-progress" viewBox="0 0 1160 996" aria-hidden="true" hidden></svg>
+        <svg id="art-duel-mystery" class="route-map with-progress" viewBox="0 0 1160 996" aria-hidden="true" hidden></svg>
+      </div>
     </section>
 
     <section id="page-map" class="page page-map" hidden>
@@ -277,6 +286,7 @@
       <svg id="route-map" class="route-map with-progress" role="img" aria-label="Carte du trajet"></svg>
       <div class="route-foot">
         <ul id="route-named" class="named" aria-label="Départements nommés"></ul>
+        <ul id="route-rival" class="named rival" aria-label="Départements nommés par votre ami" hidden></ul>
         <button id="route-hint" class="link" type="button">Coup de pouce (2 essais)</button>
       </div>
     </section>
@@ -306,6 +316,7 @@
       <svg id="mystery-map" class="route-map with-progress" role="img" aria-label="Carte des essais"></svg>
       <div class="route-foot">
         <ol id="mystery-guesses" class="named guesses" reversed aria-label="Départements proposés"></ol>
+        <ul id="mystery-rival" class="named rival" aria-label="Départements proposés par votre ami" hidden></ul>
       </div>
     </section>
 

@@ -3,13 +3,16 @@ import { fitToFrame } from './geo.js';
 import { compare, resample } from './score.js';
 
 // Places the compared outlines in the same frame, with the opponent's drawing if there is one:
-// rivalRound = { score, trace }.
+// rivalRound = { score, trace }. Without a drawing, when time was up, comparison or the trace of the
+// opponent is null.
 export function overlay(comparison, rivalRound, outline) {
-  const outlines = [comparison.trace, comparison.model];
-  if (rivalRound) outlines.push(compare(rivalRound.trace, outline).trace);
-  const [trace, model, rivalTrace] = fitToFrame(outlines);
+  const other = rivalRound?.trace ? compare(rivalRound.trace, outline) : null;
+  const model = (comparison ?? other)?.model ?? outline;
+  const outlines = [comparison?.trace, model, other?.trace];
+  const placed = fitToFrame(outlines.filter(Boolean));
+  const [trace, placedModel, rivalTrace] = outlines.map((o) => (o ? placed.shift() : null));
   const rival = rivalRound && { score: rivalRound.score, trace: rivalTrace };
-  return { trace, model, rival };
+  return { trace, model: placedModel, rival };
 }
 
 const toPath = (outline) =>

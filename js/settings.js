@@ -1,9 +1,9 @@
-// Settings of the solo modes. Each one lists its [value, label] pairs; "base" is the value used for
+// Settings of the modes. Each one lists its [value, label] pairs; "base" is the value used for
 // records, so that every record is earned under the same rules.
 
 const KEY = 'geografix.settings';
 
-export const SETTINGS = {
+const SOLO = {
   draw: {
     // No base value: each choice has its own record.
     preview: { label: 'Aperçu', options: [[0, 'Sans'], [3, '3 s']] },
@@ -20,6 +20,16 @@ export const SETTINGS = {
     arrows: { label: 'Direction', options: [[1, 'Avec'], [0, 'Sans']], base: 1 },
     tries: { label: 'Essais', options: [[4, '4'], [6, '6'], [10, '10']], base: 6 },
   },
+};
+
+// A duel has its own choices, so that they do not change the solo games. Its number of rounds is
+// fixed (see duel.js).
+export const SETTINGS = {
+  ...SOLO,
+  'duel': { mode: { label: 'Mode', options: [['draw', 'Dessin'], ['route', 'Trajet'], ['mystery', 'Mystère']] } },
+  'duel-draw': { preview: SOLO.draw.preview, seconds: SOLO.draw.seconds },
+  'duel-route': SOLO.route,
+  'duel-mystery': SOLO.mystery,
 };
 
 const defaultOf = ({ base, options }) => base ?? options[0][0];

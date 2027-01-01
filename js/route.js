@@ -56,14 +56,39 @@ export function shortestPath(neighbors, start, end, named = new Set()) {
   return steps;
 }
 
-// A run. The state can be read directly; only the methods change it. spare: tries given at the start,
-// on top of the strict minimum.
-export function createRun(departments, { spare = 4, random = Math.random } = {}) {
-  const neighbors = findNeighbors(departments);
+// Returns a function picking two departments with the given number of departments to cross between
+// them, without the excluded ones.
+function createPicker(departments, neighbors, random) {
   const endpoints = departments.map(({ code }) => code)
     .filter((code) => neighbors.get(code).size > 0 && !INNER_PARIS.includes(code))
     .filter((code) => shortestPath(neighbors, '45', code)); // without Corsica
   const pickOne = (list) => list[Math.floor(random() * list.length)];
+
+  return function pick(steps, excluded) {
+    const allowed = endpoints.filter((code) => !excluded.includes(code));
+    let start = null;
+    let choices = [];
+    while (choices.length === 0) {
+      start = pickOne(allowed);
+      choices = allowed.filter((code) => shortestPath(neighbors, start, code).length === steps + 2);
+    }
+    return [start, pickOne(choices)];
+  };
+}
+
+// Routes of a duel, as [start, end] pairs: one per number of departments to cross.
+export function pickRoutes(departments, lengths, random = Math.random) {
+  const pick = createPicker(departments, findNeighbors(departments), random);
+  const routes = [];
+  for (const steps of lengths) routes.push(pick(steps, routes.flat()));
+  return routes;
+}
+
+// A run. The state can be read directly; only the methods change it. spare: tries given at the start,
+// on top of the strict minimum. route: [start, end] to play that one only, in a duel.
+export function createRun(departments, { spare = 4, route = null, random = Math.random } = {}) {
+  const neighbors = findNeighbors(departments);
+  const pick = createPicker(departments, neighbors, random);
 
   const run = {
     completed: 0,
@@ -74,20 +99,15 @@ export function createRun(departments, { spare = 4, random = Math.random } = {})
     named: [],   // [{ code, state }], state: 'good' | 'detour' | 'far' | 'hint'
     linked: false,
     lost: false,
+    spent: 0,     // tries used on this route
 
     // Picks the next route, and gives the tries it requires.
     next() {
       const steps = Math.min(MIN_STEPS + Math.floor(run.completed / 2), MAX_STEPS);
-      const alreadySeen = [run.start, run.end];
-      let choices = [];
-      while (choices.length === 0) {
-        run.start = pickOne(endpoints.filter((code) => !alreadySeen.includes(code)));
-        choices = endpoints.filter((code) => !alreadySeen.includes(code)
-          && shortestPath(neighbors, run.start, code).length === steps + 2);
-      }
-      run.end = pickOne(choices);
-      run.minimum = steps;
-      run.tries += steps;
+      [run.start, run.end] = route ?? pick(steps, [run.start, run.end]);
+      run.minimum = shortestPath(neighbors, run.start, run.end).length - 2;
+      run.tries += run.minimum;
+      run.spent = 0;
       run.named = [];
       run.linked = false;
     },
@@ -136,11 +156,16 @@ export function createRun(departments, { spare = 4, random = Math.random } = {})
 
     isPerfect: () => run.linked && run.named.length === run.minimum
       && run.named.every(({ state }) => state !== 'hint'),
+
+    // Score of the route in a duel, the lowest winning: tries used beyond the minimum. A lost route
+    // is worse than any completed one.
+    excess: () => (run.linked ? run.spent - run.minimum : spare + 1),
   };
 
   function mark(code, state, cost) {
     run.named.push({ code, state });
     run.tries -= cost;
+    run.spent += cost;
     if (run.missing().length === 0) {
       run.linked = true;
       run.completed += 1;

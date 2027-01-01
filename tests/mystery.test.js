@@ -54,6 +54,7 @@ test('the game is lost without any try left, unless the last one is right', () =
   saved.guess('29');
   saved.guess('69');
   assert.ok(saved.isFound() && !saved.isLost());
+  assert.deepEqual([saved.score(), lost.score()], [2, 3]); // in a duel, the lowest wins
 });
 
 test('only the mystery reaches 100 %, and every department can be played', () => {
