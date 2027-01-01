@@ -37,7 +37,7 @@ test('the path is the shortest, and Corsica is isolated', () => {
 
 test('a perfect route gives one try back, and routes get longer', () => {
   for (let seed = 1; seed <= 5; seed++) {
-    const run = createRun(departments, seeded(seed));
+    const run = createRun(departments, { random: seeded(seed) });
     for (let n = 0; n < 16; n++) {
       assert.equal(run.minimum, Math.min(2 + Math.floor(n / 2), 8));
       assert.equal(run.tries, 4 + n + run.minimum);
@@ -51,7 +51,7 @@ test('a perfect route gives one try back, and routes get longer', () => {
 });
 
 test('uncounted tries and wrong tries', () => {
-  const run = createRun(departments, seeded(3));
+  const run = createRun(departments, { random: seeded(3) });
   const { tries } = run;
   assert.equal(run.guess(run.start), 'already');
   assert.equal(run.guess('2A'), 'isolated');
@@ -68,8 +68,18 @@ test('uncounted tries and wrong tries', () => {
   assert.equal(run.missing().length, run.minimum);
 });
 
+test('the spare tries are a setting, and a run can end before they run out', () => {
+  for (const spare of [2, 8]) {
+    const run = createRun(departments, { spare, random: seeded(4) });
+    assert.equal(run.tries, spare + run.minimum);
+    run.giveUp();
+    assert.ok(run.lost && !run.linked && !run.canHint());
+    assert.equal(run.missing().length, run.minimum);
+  }
+});
+
 test('the hint costs two tries and prevents a perfect route', () => {
-  const run = createRun(departments, seeded(8));
+  const run = createRun(departments, { random: seeded(8) });
   const { tries } = run;
   while (run.canHint() && !run.linked) run.hint();
   assert.ok(run.linked);

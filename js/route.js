@@ -1,9 +1,8 @@
 // Route mode rules: link two departments by naming the ones to cross. Each completed route leads to
 // a longer one; unused tries carry over.
 
-const SPARE_TRIES = 4;  // at the start, on top of the strict minimum
 const HINT_COST = 2;
-const MIN_STEPS = 2;      // departments to cross on the first route
+const MIN_STEPS = 2; // departments to cross on the first route
 const MAX_STEPS = 8;
 // Too small to be a visible start or end on the map.
 const INNER_PARIS = ['75', '92', '93', '94'];
@@ -57,8 +56,9 @@ export function shortestPath(neighbors, start, end, named = new Set()) {
   return steps;
 }
 
-// A run. The state can be read directly; only the methods change it.
-export function createRun(departments, random = Math.random) {
+// A run. The state can be read directly; only the methods change it. spare: tries given at the start,
+// on top of the strict minimum.
+export function createRun(departments, { spare = 4, random = Math.random } = {}) {
   const neighbors = findNeighbors(departments);
   const endpoints = departments.map(({ code }) => code)
     .filter((code) => neighbors.get(code).size > 0 && !INNER_PARIS.includes(code))
@@ -67,7 +67,7 @@ export function createRun(departments, random = Math.random) {
 
   const run = {
     completed: 0,
-    tries: SPARE_TRIES,
+    tries: spare,
     start: null,
     end: null,
     minimum: 0,   // departments to cross, at best
@@ -115,6 +115,11 @@ export function createRun(departments, random = Math.random) {
       const code = run.missing()[0];
       mark(code, 'hint', HINT_COST);
       return code;
+    },
+
+    // Time is up.
+    giveUp() {
+      run.lost = true;
     },
 
     // Steps of the route that is fastest to finish, ends included.

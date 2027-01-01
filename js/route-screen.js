@@ -1,7 +1,9 @@
 // Route mode screen: map, department input and end of the run.
+import { createClock } from './clock.js';
 import { drawRouteMap } from './map.js';
+import { createRun, routesText, search } from './route.js';
+import { isRanked } from './settings.js';
 import { share } from './share.js';
-import { search, createRun, routesText } from './route.js';
 
 const MAX_SUGGESTIONS = 5;
 const STATE_LABELS = { good: 'sur la route', detour: 'un détour', far: 'trop loin', hint: 'coup de pouce' };
@@ -14,7 +16,9 @@ export function createRouteScreen(app) {
   const names = new Map(departments.map(({ code, name }) => [code, name]));
   const field = $('route-field');
   const list = $('route-suggestions');
+  const clock = createClock($('route-clock'));
   let franceMap = null; // drawn on the first run
+  let settings = null;  // { borders, spare, seconds }
   let run = null;
   let record = 0;   // before this run
   let suggestions = [];
@@ -23,8 +27,9 @@ export function createRouteScreen(app) {
   const plural = (n, word) => `${n} ${word}${n > 1 ? 's' : ''}`;
   const toList = (codes) => codes.map((code) => names.get(code)).join(', ');
 
-  function startRun() {
-    run = createRun(departments);
+  function startRun(newSettings) {
+    settings = newSettings;
+    run = createRun(departments, { spare: settings.spare });
     record = app.getRecord();
     app.showScreen($('route'));
     franceMap ??= drawRouteMap($('route-map'), departments);
@@ -42,11 +47,13 @@ export function createRouteScreen(app) {
     }));
     announce(`Par où passer ? ${minimum} départements au minimum.`);
     franceMap.prepare(start, end);
+    $('route-map').classList.toggle('no-borders', !settings.borders);
     clearField();
     renderStatus();
     // On phones, the keyboard would hide the map before the player has seen it.
     const touch = window.matchMedia('(pointer: coarse)').matches;
     (touch ? $('route-title') : field).focus({ preventScroll: true });
+    clock.start(settings.seconds, timeUp);
   }
 
   function announce(text, state = '') {
@@ -151,24 +158,39 @@ export function createRouteScreen(app) {
     if (run.lost) $('route-title').focus({ preventScroll: true });
   }
 
+  function timeUp() {
+    run.giveUp();
+    clearField();
+    lose('Temps écoulé !');
+    renderStatus();
+    $('route-title').focus({ preventScroll: true });
+  }
+
   function arrive() {
     const { named, minimum, completed } = run;
-    app.saveRecord(completed);
+    clock.stop();
+    if (isRanked('route', settings)) app.saveRecord(completed);
     franceMap.drawRoute(run.bestRoute());
     if (run.isPerfect()) announce('Trajet parfait ! Un essai gagné.', 'good');
     else if (named.length === minimum) announce('Arrivée, avec un coup de pouce !', 'good');
     else announce(`Arrivée ! ${plural(named.length, 'département')} nommés, ${minimum} suffisaient.`, 'good');
   }
 
-  function lose() {
+  function lose(reason = 'Plus un seul essai !') {
     const { completed } = run;
+    const ranked = isRanked('route', settings);
+    clock.stop();
+    $('route-map').classList.remove('no-borders'); // the answer, with its borders
     const missing = run.missing();
     missing.forEach((code) => franceMap.mark(code, 'missed'));
     franceMap.drawRoute(run.bestRoute());
-    $('route-title').textContent = completed > 0 ? `${plural(completed, 'trajet')} d'affilée` : 'Plus un seul essai !';
-    announce(`Il manquait : ${toList(missing)}.`);
-    $('route-record').textContent = completed > record ? 'Nouveau record !' : `Record : ${plural(record, 'trajet')}`;
-    $('route-record').classList.toggle('new', completed > record);
+    $('route-title').textContent = completed > 0
+      ? `${plural(completed, 'trajet')} d'affilée` : reason;
+    announce(`${completed > 0 ? `${reason} ` : ''}Il manquait : ${toList(missing)}.`);
+    const beaten = ranked && completed > record;
+    $('route-record').textContent = beaten ? 'Nouveau record !' : `Record : ${plural(record, 'trajet')}`;
+    if (!ranked) $('route-record').textContent = 'Partie libre : ne compte pas pour le record.';
+    $('route-record').classList.toggle('new', beaten);
     $('route-share').textContent = 'Partager';
     $('route-share').hidden = completed === 0;
   }
@@ -201,7 +223,7 @@ export function createRouteScreen(app) {
     run.next();
     showRoute();
   });
-  $('route-replay').addEventListener('click', startRun);
+  $('route-replay').addEventListener('click', () => startRun(settings));
   $('route-share').addEventListener('click', async () => {
     const result = await share(routesText(run.completed, app.url()));
     if (result === 'copied') $('route-share').textContent = 'Copié !';
@@ -217,6 +239,7 @@ export function createRouteScreen(app) {
 
   return {
     startRun,
+    stop: clock.stop,
     inProgress: () => !run.lost && (run.completed > 0 || run.named.length > 0),
   };
 }

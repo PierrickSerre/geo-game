@@ -1,11 +1,12 @@
-// Raised map of France, in SVG: a plateau seen at an angle, whose departments rise one by one.
+// Raised map of France, in SVG: a plateau seen at a slight angle, whose departments rise one by
+// one.
 import { project } from './geo.js';
 import { prefersReducedMotion } from './animation.js';
 import { level } from './score.js';
 
 const LATITUDE = 46.5;    // the same for all, otherwise the outlines do not meet
 const SCALE = 100;
-const TILT = 0.82; // vertical squash: 1 = seen from above
+const TILT = 0.91; // vertical squash of the raised maps: 1 = true proportions, seen from above
 const CLIFF = 42;       // thickness of the plateau
 const LIFT = 46;         // height of a raised department
 const STEP_LIFT = 21;   // same in route mode, where there are many of them
@@ -14,8 +15,8 @@ const MARGIN = 75;
 const TINT_COUNT = 5;     // see --land-0 and --blank-0 in style.css
 const ROTATION = 2600;    // one department raised every 2.6 s
 
-const place = (ring) => project(ring, LATITUDE)
-  .map(([x, y]) => [x * SCALE, y * SCALE * TILT]);
+const place = (ring, tilt = TILT) => project(ring, LATITUDE)
+  .map(([x, y]) => [x * SCALE, y * SCALE * tilt]);
 
 const toPath = (points) => `M${points.map((p) => p.map((v) => v.toFixed(1)).join(' ')).join('L')}Z`;
 
@@ -260,7 +261,7 @@ export function drawRouteMap(svg, departments) {
 
 // Small flat map, to locate a department. Returns { locate }.
 export function drawMiniMap(svg, departments) {
-  const outlines = new Map(departments.map((d) => [d.code, place(d.ring)]));
+  const outlines = new Map(departments.map((d) => [d.code, place(d.ring, 1)]));
   const { left, top, width, height } = bounds([...outlines.values()].flat());
   const margin = 20;
   svg.setAttribute('viewBox', [left - margin, top - margin, width + 2 * margin, height + 2 * margin]

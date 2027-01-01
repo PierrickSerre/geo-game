@@ -7,16 +7,19 @@ from one to another. The game itself is in French.
 
 ## Modes
 
-- **Classic**: draw 5 random departments of mainland France and Corsica, each in a single stroke, with
+- **Drawing**: draw random departments of mainland France and Corsica, each in a single stroke, with
   a mouse or a finger. The shape closes by itself. Only the shape is scored, out of 100: size and
   position do not matter, but orientation does, so keep north up.
-- **Easy**: the same, with the outline shown for 3 seconds before drawing.
+  Settings: outline shown for 3 seconds before drawing, number of departments, time limit.
 - **Daily challenge**: the same 5 departments for everyone, one try per day. It resumes where you
   left it.
 - **Duel**: draw 5 departments, then send a link to a friend, who plays the same ones and sees your
   drawings after each round. The best total wins.
 - **Route**: name the departments to cross to link two of them. Each completed route leads to a longer
-  one, and the tries you save carry over.
+  one, and the tries you save carry over. Settings: hidden borders, spare tries, time limit.
+
+Records only count with the base settings (`js/settings.js`), so that they stay comparable. Drawing has
+one record with the preview and one without.
 
 ## Run locally
 
@@ -48,7 +51,13 @@ perl -pi -e 's/\?v=(\d+)/"?v=".($1+1)/ge' index.html
 
 | File | Role |
 |---|---|
-| `js/game.js` | Entry point: flow of a game and interface |
+| `js/game.js` | Entry point: flow of a drawing game, links between pages and games |
+| `js/navigation.js` | Addresses of the pages and games, back button |
+| `js/pages.js` | Home, page of each mode and player's map |
+| `js/settings.js` | Settings of the solo modes, kept in the browser |
+| `js/clock.js` | Time limit |
+| `js/dialog.js` | Confirmation window |
+| `js/art.js` | Overlaid outlines: round summaries and illustrations |
 | `js/drawing.js` | Drawing area |
 | `js/geo.js` | Loading and projection of the outlines |
 | `js/map.js` | Raised maps of France |
@@ -73,7 +82,7 @@ ignored.
 
 ## Progress
 
-Records and the best score of each department are kept in the browser (`localStorage`). Nothing is sent
+Settings, records and the best score of each department are kept in the browser (`localStorage`). Nothing is sent
 online.
 
 ## Data

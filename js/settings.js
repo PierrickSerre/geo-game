@@ -1,0 +1,65 @@
+// Settings of the solo modes. Each one lists its [value, label] pairs; "base" is the value used for
+// records, so that every record is earned under the same rules.
+
+const KEY = 'geografix.settings';
+
+export const SETTINGS = {
+  draw: {
+    // No base value: each choice has its own record.
+    preview: { label: 'Aperçu', options: [[0, 'Sans'], [3, '3 s']] },
+    rounds: { label: 'Départements', options: [[3, '3'], [5, '5'], [10, '10']], base: 5 },
+    seconds: { label: 'Chrono', options: [[0, 'Sans'], [15, '15 s'], [5, '5 s']], base: 0 },
+  },
+  route: {
+    borders: { label: 'Frontières', options: [[1, 'Visibles'], [0, 'Cachées']], base: 1 },
+    spare: { label: "Essais d'avance", options: [[2, '2'], [4, '4'], [8, '8']], base: 4 },
+    seconds: { label: 'Chrono', options: [[0, 'Sans'], [90, '90 s'], [45, '45 s']], base: 0 },
+  },
+};
+
+const defaultOf = ({ base, options }) => base ?? options[0][0];
+
+// Keeps only known values: the stored content may be damaged or outdated.
+function sanitize(raw) {
+  return Object.fromEntries(Object.entries(SETTINGS).map(([mode, definitions]) => [
+    mode,
+    Object.fromEntries(Object.entries(definitions).map(([name, definition]) => {
+      const value = raw?.[mode]?.[name];
+      const known = definition.options.some(([option]) => option === value);
+      return [name, known ? value : defaultOf(definition)];
+    })),
+  ]));
+}
+
+// A game counts for the record only with the base settings.
+export function isRanked(mode, values) {
+  return Object.entries(SETTINGS[mode])
+    .every(([name, { base }]) => base === undefined || values[name] === base);
+}
+
+export function createSettings(storage) {
+  let data = sanitize(null);
+
+  function read() {
+    try {
+      data = sanitize(JSON.parse((storage ?? window.localStorage).getItem(KEY)));
+    } catch {
+      // Storage blocked or unreadable: keep the data in memory.
+    }
+    return data;
+  }
+
+  return {
+    get: (mode) => ({ ...read()[mode] }),
+    set(mode, name, value) {
+      const next = read();
+      next[mode][name] = value;
+      data = sanitize(next);
+      try {
+        (storage ?? window.localStorage).setItem(KEY, JSON.stringify(data));
+      } catch {
+        // Too bad: it will only last for this visit.
+      }
+    },
+  };
+}

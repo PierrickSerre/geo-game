@@ -1,5 +1,5 @@
 // Drawing area: captures an outline in a single stroke, with a mouse or a finger.
-import { easeOut, animate } from './animation.js';
+import { animate, easeOut } from './animation.js';
 
 // Points are stored between 0 and 1 (fraction of the side of the canvas, which is square), so the
 // drawing survives a resize or a screen rotation.
@@ -100,6 +100,16 @@ export function createDrawingArea(canvas, onChange = () => {}) {
     return points.length < 3 || Math.max(width, height) < MIN_SIZE;
   }
 
+  function endStroke() {
+    pointer = null;
+    if (isTooSmall()) {
+      points = [];
+      setState('too-small');
+    } else {
+      setState('done');
+    }
+  }
+
   // Turns off native touch gestures: otherwise Chrome may ignore the first tap on a button after a
   // quick stroke.
   canvas.addEventListener('touchstart', (e) => e.preventDefault(), { passive: false });
@@ -124,14 +134,8 @@ export function createDrawingArea(canvas, onChange = () => {}) {
 
   canvas.addEventListener('pointerup', (e) => {
     if (e.pointerId !== pointer) return;
-    pointer = null;
     addPoint(e);
-    if (isTooSmall()) {
-      points = [];
-      setState('too-small');
-    } else {
-      setState('done');
-    }
+    endStroke();
   });
 
   // Gesture interrupted by the system (call, notification...): start over.
@@ -154,6 +158,11 @@ export function createDrawingArea(canvas, onChange = () => {}) {
 
   return {
     reset,
+    // Time is up: closes the stroke being drawn. Returns false when there is no valid drawing.
+    finish() {
+      if (pointer !== null) endStroke();
+      return state === 'done';
+    },
     // Shows an outline alone and blocks drawing, until reset().
     show(outline) {
       points = [];

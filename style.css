@@ -81,8 +81,15 @@ body {
 
 h1,
 h2,
+h3,
 p {
   margin: 0;
+}
+
+h3 {
+  font-size: 1.25rem;
+  font-style: italic;
+  font-weight: 800;
 }
 
 h2,
@@ -199,6 +206,91 @@ button.subtle {
   align-items: center;
   gap: 0.6rem;
   font-size: 1.4rem;
+  text-decoration: none;
+}
+
+/* Main navigation: in the top bar, or at the bottom of the screen on phones. Hidden while playing. */
+.nav {
+  display: flex;
+  gap: 0.25rem;
+}
+
+.nav a {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-height: 2.75rem;
+  padding: 0 1rem;
+  border-radius: 0.9rem;
+  color: var(--text-soft);
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.nav a:hover {
+  color: var(--text);
+}
+
+.nav a[aria-current] {
+  background: rgb(139 227 239 / 14%);
+  color: var(--text);
+}
+
+.nav svg {
+  width: 1.25rem;
+  height: 1.25rem;
+  fill: none;
+  stroke: currentcolor;
+  stroke-width: 2.25;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.nav a[aria-current] svg {
+  color: var(--sun);
+}
+
+:is([data-screen="round"], [data-screen="route"]) .nav {
+  display: none;
+}
+
+@media (max-width: 40rem) {
+  .nav {
+    position: fixed;
+    bottom: 0;
+    left: 0;
+    z-index: 2;
+    width: 100%;
+    gap: 0;
+    padding: 0.3rem 0.4rem max(0.3rem, env(safe-area-inset-bottom));
+    border-top: 1px solid var(--line);
+    background: #06223a;
+  }
+
+  .nav a {
+    flex: 1;
+    flex-direction: column;
+    justify-content: center;
+    gap: 0.1rem;
+    min-height: 3.1rem;
+    padding: 0;
+    font-size: 0.75rem;
+    white-space: nowrap;
+  }
+
+  .nav svg {
+    width: 1.5rem;
+    height: 1.5rem;
+  }
+
+  html {
+    scroll-padding-bottom: 5rem;
+  }
+
+  /* Room for the navigation, which covers the bottom of the page. */
+  body:not([data-screen="round"], [data-screen="route"]) {
+    padding-bottom: calc(3.8rem + env(safe-area-inset-bottom));
+  }
 }
 
 .scoreboard {
@@ -239,6 +331,17 @@ button.subtle {
 .dots [data-level="high"] { background: var(--high); }
 .dots [data-level="medium"] { background: var(--medium); }
 .dots [data-level="low"] { background: var(--low); }
+
+/* Long game: small dots, without the scores. */
+.dots.many {
+  gap: 0.3rem;
+}
+
+.dots.many li {
+  width: 0.85rem;
+  height: 0.85rem;
+  font-size: 0;
+}
 
 .points {
   font-weight: 700;
@@ -299,6 +402,15 @@ footer {
     height: 1.7rem;
     font-size: 0.7rem;
   }
+
+  .dots.many {
+    gap: 0.2rem;
+  }
+
+  .dots.many li {
+    width: 0.6rem;
+    height: 0.6rem;
+  }
 }
 
 /* In a duel, both totals take the place of the logo on phones. */
@@ -312,19 +424,77 @@ footer {
   }
 }
 
-/* Home */
-
-#home {
-  display: grid;
-  align-content: start;
-  gap: 0.75rem;
+/* Loading or error message, above everything. */
+.notice {
+  position: fixed;
+  bottom: 5rem;
+  left: 50%;
+  z-index: 3;
+  width: max-content;
+  max-width: calc(100vw - 2rem);
+  padding: 0.6rem 1.1rem;
+  border: 1px solid var(--line);
+  border-radius: 1rem;
+  background: #0a2c45;
+  box-shadow: 0 14px 30px rgb(0 0 0 / 40%);
+  font-weight: 500;
+  text-align: center;
+  transform: translateX(-50%);
 }
+
+.notice:empty {
+  display: none;
+}
+
+/* Confirmation window */
+
+.dialog {
+  width: min(26rem, 100vw - 2rem);
+  padding: 0;
+  border: 1px solid var(--line);
+  border-radius: 1.6rem;
+  background: radial-gradient(120% 140% at 50% 0%, #125a82, #0a2c45 75%);
+  box-shadow: 0 24px 60px rgb(0 0 0 / 50%);
+  color: var(--text);
+}
+
+.dialog[open] {
+  animation: appear 0.2s ease-out;
+}
+
+.dialog::backdrop {
+  background: rgb(3 14 24 / 70%);
+}
+
+@keyframes appear {
+  from { opacity: 0; transform: translateY(1rem) scale(0.96); }
+}
+
+.dialog-content {
+  display: grid;
+  gap: 0.6rem;
+  padding: 1.6rem 1.4rem 1.5rem;
+  text-align: center;
+}
+
+.dialog h2 {
+  font-size: 1.7rem;
+}
+
+.dialog p {
+  color: var(--text-soft);
+  text-wrap: balance;
+}
+
+.dialog .actions {
+  margin-top: 0.7rem;
+}
+
+/* Raised map */
 
 .map {
   display: block;
   width: 100%;
-  height: 36vh;
-  height: 36dvh;
   overflow: visible;
   animation: float 7s ease-in-out infinite alternate;
 }
@@ -400,75 +570,513 @@ footer {
   text-anchor: middle;
 }
 
-.menu {
+@media (max-width: 40rem) {
+  .raised text {
+    font-size: 58px;
+    stroke-width: 13;
+  }
+}
+
+/* Overlaid outlines, on paper */
+
+.thumb path {
+  stroke-linejoin: round;
+  stroke-width: 2;
+  vector-effect: non-scaling-stroke;
+}
+
+.thumb .trace {
+  fill: var(--trace-fill);
+  stroke: var(--trace);
+}
+
+.thumb .rival {
+  fill: var(--rival-fill);
+  stroke: var(--rival);
+}
+
+.thumb .model {
+  fill: var(--model-fill);
+  stroke: var(--model);
+}
+
+/* Grid paper: ten squares per side. */
+.paper .thumb,
+#drawing {
+  background:
+    linear-gradient(var(--grid) 1px, transparent 1px) 0 -1px / 100% 10%,
+    linear-gradient(90deg, var(--grid) 1px, transparent 1px) -1px 0 / 10% 100%,
+    var(--paper);
+}
+
+/* Texts and buttons shared by the pages */
+
+.chip {
+  justify-self: start;
+  padding: 0.3rem 0.8rem;
+  border-radius: 2rem;
+  background: rgb(139 227 239 / 14%);
+  color: var(--foam);
+  font-size: 0.9rem;
+  font-weight: 700;
+}
+
+.lead {
+  max-width: 34rem;
+  color: var(--text-soft);
+  text-wrap: pretty;
+}
+
+button.play {
+  justify-self: start;
+  min-width: 13rem;
+  min-height: 3.6rem;
+  font-size: 1.25rem;
+  font-style: italic;
+  font-weight: 800;
+}
+
+/* Home: the daily challenge, then one card per mode */
+
+.home {
   display: grid;
-  gap: 0.9rem;
+  align-content: start;
+  gap: 1rem;
   width: 100%;
-  max-width: 27rem;
+  max-width: 80rem;
   margin: 0 auto;
 }
 
-.tagline {
-  font-size: clamp(1.75rem, 7vw, 2rem);
+.hero {
+  display: grid;
+  gap: 0.5rem;
+}
+
+.hero .map {
+  order: -1;
+  height: 32vh;
+  height: 32dvh;
+}
+
+.daily-card {
+  position: relative; /* above the halo of the map */
+  display: grid;
+  gap: 0.75rem;
+  padding: 1.25rem 1.25rem 1.5rem;
+  border: 1px solid var(--line);
+  border-radius: 1.6rem;
+  background: radial-gradient(120% 130% at 85% 0%, #17769f, #0a3a5b 75%);
+}
+
+.hero h2 {
+  font-size: clamp(1.9rem, 4.6vw, 3.6rem);
   text-wrap: balance;
 }
 
-.mode {
+.hero .lead {
+  color: #d3e8f1;
+}
+
+.cards {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.9rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.card {
+  --tone: #1a6390;
+  position: relative;
   display: flex;
-  align-items: center;
-  gap: 1rem;
-  min-height: 4.1rem;
-  padding: 0.5rem 1.2rem;
-  border-radius: 1.1rem;
-  font-size: 0.95rem;
-  font-weight: 500;
+  flex-direction: column;
+  height: 100%;
+  overflow: hidden;
+  border-radius: 1.3rem;
+  background: color-mix(in srgb, var(--tone) 55%, #06223a);
+  box-shadow: 0 4px 0 color-mix(in srgb, var(--tone) 40%, #031220), 0 12px 24px rgb(0 0 0 / 22%);
+  text-decoration: none;
+  transition: transform 0.15s, box-shadow 0.15s, filter 0.15s;
+}
+
+a.card:hover {
+  filter: brightness(1.1);
+  transform: translateY(-4px);
+  box-shadow: 0 8px 0 color-mix(in srgb, var(--tone) 40%, #031220), 0 18px 30px rgb(0 0 0 / 28%);
+}
+
+a.card:active {
+  transform: translateY(3px);
+  box-shadow: 0 1px 0 color-mix(in srgb, var(--tone) 40%, #031220);
+}
+
+.card.route { --tone: #0f8f7a; }
+.card.duel { --tone: #7f3cc0; }
+.card.soon { --tone: #3a5a70; }
+
+.card-art {
+  position: relative;
+  display: grid;
+  place-items: center;
+  height: clamp(6.5rem, 17vh, 10rem);
+  overflow: hidden;
+  background: radial-gradient(circle at 50% 30%, color-mix(in srgb, var(--tone) 80%, white), var(--tone) 75%);
+}
+
+/* A sheet of paper lying on the card. */
+.card-art .thumb {
+  width: clamp(8rem, 22vh, 12.5rem);
+  max-width: 78%;
+  margin-top: 2.5rem;
+  border-radius: 0.6rem;
+  box-shadow: 0 8px 20px rgb(0 0 0 / 35%);
+  transform: rotate(-7deg);
+  transition: transform 0.25s;
+}
+
+.card.duel .thumb {
+  transform: rotate(6deg);
+}
+
+a.card:hover .thumb {
+  transform: rotate(0) translateY(-0.5rem);
+}
+
+/* The illustration is not placed in the grid of a game. */
+.art .route-map,
+.card-art .route-map {
+  grid-area: auto;
+}
+
+/* The view is framed on the route; the rest of the map fills the card. */
+.card-art .route-map {
+  position: absolute;
+  inset: 0;
+}
+
+/* Unreadable at this size. */
+.card-art text {
+  visibility: hidden;
+}
+
+.card.soon {
+  color: var(--text-soft);
+  box-shadow: none;
+}
+
+.soon .card-art {
+  color: rgb(255 255 255 / 35%);
+  font-size: 4.5rem;
+  font-style: italic;
+  font-weight: 800;
+}
+
+.card-text {
+  display: grid;
+  gap: 0.1rem;
+  padding: 0.75rem 0.9rem 0.9rem;
+  font-size: 0.9rem;
   line-height: 1.3;
-  text-align: left;
 }
 
-.mode svg {
-  width: 2rem;
-  height: 2rem;
-}
-
-.mode strong {
-  display: block;
+.card-text strong {
   font-size: 1.3rem;
   font-style: italic;
   font-weight: 800;
 }
 
-button.route {
-  --key: #0b7d6b;
-  --key-shadow: #064c41;
+.badge {
+  position: absolute;
+  top: 0.6rem;
+  right: 0.6rem;
+  padding: 0.2rem 0.6rem;
+  border-radius: 1rem;
+  background: #06223a;
+  color: var(--sun);
+  font-size: 0.8rem;
+  font-weight: 700;
 }
 
-button.duel {
-  --key: #7a35b8;
-  --key-shadow: #4d1b7a;
+/* Page of a mode: text and settings, next to an illustration */
+
+.page {
+  display: grid;
+  align-content: start;
+  gap: 1rem;
+  width: 100%;
+  max-width: 80rem;
+  margin: 0 auto;
 }
+
+.page-main {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-content: center;
+  gap: 0.9rem;
+  width: 100%;
+  max-width: 30rem;
+  margin: 0 auto;
+}
+
+.page h2 {
+  font-size: clamp(2rem, 4.4vw, 3.5rem);
+  overflow-wrap: anywhere;
+  text-wrap: balance;
+}
+
+.art {
+  display: grid;
+  grid-template: minmax(0, 1fr) / minmax(0, 1fr); /* the illustration never overflows */
+  place-items: center;
+  order: -1;
+  min-width: 0;
+  height: 24vh;
+  height: 24dvh;
+}
+
+.art svg {
+  height: 100%;
+}
+
+.art > .paper {
+  height: 92%;
+}
+
+.art .thumb {
+  aspect-ratio: 1;
+  border-radius: 1rem;
+  box-shadow: 0 0 0 5px rgb(255 255 255 / 16%), 0 20px 45px rgb(0 0 0 / 35%);
+  transform: rotate(-4deg);
+}
+
+#page-duel .thumb {
+  transform: rotate(4deg);
+}
+
+.tabs {
+  display: flex;
+  justify-self: start;
+  gap: 0.2rem;
+  padding: 0.25rem;
+  border-radius: 1rem;
+  background: rgb(0 0 0 / 30%);
+}
+
+.tabs a {
+  display: grid;
+  place-items: center;
+  min-height: 2.4rem;
+  padding: 0 1.2rem;
+  border-radius: 0.8rem;
+  color: var(--text-soft);
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.tabs a:hover {
+  color: var(--text);
+}
+
+.tabs [aria-current] {
+  background: #1d5f88;
+  color: var(--text);
+}
+
+.settings {
+  display: grid;
+  gap: 0.6rem;
+  padding: 0.9rem 1rem;
+  border: 1px solid var(--line);
+  border-radius: 1.2rem;
+  background: var(--panel);
+}
+
+.settings fieldset {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+/* "float" lets the legend take part in the row. */
+.settings legend {
+  float: left;
+  padding: 0;
+  font-weight: 600;
+}
+
+.choices {
+  display: flex;
+  padding: 0.2rem;
+  border-radius: 0.8rem;
+  background: rgb(0 0 0 / 30%);
+}
+
+.choices label {
+  position: relative;
+  cursor: pointer;
+}
+
+.choices input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.choices span {
+  display: grid;
+  place-items: center;
+  min-width: 3.4rem;
+  min-height: 2.25rem;
+  padding: 0 0.7rem;
+  border-radius: 0.65rem;
+  color: var(--text-soft);
+  font-size: 0.9rem;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.choices input:hover + span {
+  color: var(--text);
+}
+
+.choices input:checked + span {
+  background: var(--sun);
+  color: var(--on-sun);
+}
+
+.choices input:focus-visible + span {
+  outline: 3px solid var(--foam);
+  outline-offset: 2px;
+}
+
+.record-line {
+  font-weight: 600;
+}
+
+.record-line:empty {
+  display: none;
+}
+
+/* Phone: the play button stays in sight above the navigation. */
+@media (max-width: 40rem) {
+  button.play {
+    width: 100%;
+  }
+
+  /* The tabs already give the name of the mode. */
+  .tabs + h2 {
+    position: absolute;
+    clip-path: inset(50%);
+  }
+
+  #page-draw .art,
+  #page-route .art {
+    height: 19vh;
+    height: 19dvh;
+  }
+
+}
+
+/* On a shorter screen, it would cover the settings. */
+@media (max-width: 40rem) and (min-height: 40rem) {
+  .page-main:not(.form) button.play {
+    position: sticky;
+    bottom: calc(4.5rem + env(safe-area-inset-bottom));
+    z-index: 1;
+  }
+}
+
+@media (max-width: 23rem) {
+  .settings {
+    padding: 0.8rem 0.7rem;
+  }
+
+  .settings fieldset {
+    gap: 0.4rem;
+  }
+
+  .settings legend {
+    font-size: 0.9rem;
+  }
+
+  .choices span {
+    min-width: 2.6rem;
+    padding: 0 0.5rem;
+    font-size: 0.85rem;
+  }
+}
+
+/* Daily challenge: today's five drawings, fanned out */
+
+.daily-cards {
+  display: flex;
+  justify-content: center;
+  width: 100%;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.daily-cards li {
+  --tilt: 0deg;
+  --drop: 0rem;
+  display: grid;
+  place-items: center;
+  align-content: center;
+  width: 19.5%;
+  max-width: 11rem;
+  aspect-ratio: 3 / 4;
+  margin: 0 -0.3rem;
+  border: 3px solid #fff;
+  border-radius: 1rem;
+  background: var(--paper);
+  box-shadow: 0 12px 26px rgb(0 0 0 / 35%);
+  color: #1d5f88;
+  font-size: clamp(2.2rem, 5vw, 4.5rem);
+  font-style: italic;
+  font-weight: 800;
+  line-height: 1;
+  transform: translateY(var(--drop)) rotate(var(--tilt));
+}
+
+.daily-cards li:nth-child(1) { --tilt: -12deg; --drop: 1.4rem; }
+.daily-cards li:nth-child(2) { --tilt: -6deg; --drop: 0.4rem; }
+.daily-cards li:nth-child(4) { --tilt: 6deg; --drop: 0.4rem; }
+.daily-cards li:nth-child(5) { --tilt: 12deg; --drop: 1.4rem; }
+
+.daily-cards .thumb {
+  width: 100%;
+  height: auto;
+  border-radius: 0;
+  box-shadow: none;
+  transform: none;
+}
+
+.daily-cards strong {
+  padding: 0.15rem 0.6rem;
+  border-radius: 1rem;
+  background: var(--low);
+  color: #0b2233;
+  font-size: clamp(0.9rem, 1.8vw, 1.4rem);
+}
+
+.daily-cards [data-level="high"] { background: var(--high); }
+.daily-cards [data-level="medium"] { background: var(--medium); }
 
 /* Nickname input before a duel */
 
-#duel {
-  display: grid;
-  place-items: center;
-}
-
-.form {
-  display: grid;
-  gap: 0.9rem;
-  width: 100%;
-  max-width: 27rem;
-}
-
-.form h2 {
-  font-size: clamp(2rem, 7vw, 3rem);
-  overflow-wrap: anywhere;
-}
-
 .form label {
-  margin-top: 0.5rem;
+  margin-top: 0.25rem;
   font-weight: 700;
 }
 
@@ -485,106 +1093,11 @@ button.duel {
   font-weight: 700;
 }
 
-.form .link {
-  justify-self: center;
-  margin: 0.25rem 0 0;
-}
-
-/* Classic and easy modes, side by side. */
-.pair {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 0.9rem;
-}
-
-.pair .mode {
-  display: grid;
-  grid-template-columns: auto 1fr;
-  align-content: start;
-  gap: 0.2rem 0.5rem;
-  padding: 0.7rem 0.9rem;
-  font-size: 0.85rem;
-}
-
-.pair .mode svg {
-  width: 1.4rem;
-  height: 1.4rem;
-}
-
-.pair .mode strong {
-  font-size: 1.15rem;
-}
-
-.pair .mode > span {
-  grid-column: 1 / -1;
-}
-
-.pair .record-mode {
-  margin: 0;
-  text-align: left;
-}
-
-.pair .record-mode b {
-  display: inline;
-  font-size: 1.1rem;
-}
-
-@media (max-width: 23rem) {
-  .pair .mode svg {
-    display: none;
-  }
-
-  .progress-panel .toggle button {
-    padding: 0 0.5rem;
-  }
-}
-
-/* Record or score, on the right of the button. */
-.record-mode {
-  flex: none;
-  margin-left: auto;
-  font-size: 0.8rem;
-  text-align: center;
-}
-
-.record-mode b {
-  display: block;
-  font-size: 1.35rem;
-  font-style: italic;
-  font-weight: 800;
-  line-height: 1.1;
-}
-
-.progress-panel {
-  display: grid;
-  gap: 0.6rem;
-  padding: 0.8rem 1rem;
-  border: 1px solid var(--line);
-  border-radius: 1.1rem;
-  background: var(--panel);
-}
-
-.progress-head,
-.progress-foot {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 0.75rem;
-}
-
-.progress-panel h3 {
-  margin: 0;
-  font-size: 1.1rem;
-  font-style: italic;
-  font-weight: 800;
-}
-
-.progress-foot {
-  font-size: 0.9rem;
-}
+/* Player's map */
 
 .toggle {
   display: flex;
+  justify-self: start;
   padding: 0.2rem;
   border-radius: 0.8rem;
   background: rgb(0 0 0 / 30%);
@@ -598,7 +1111,7 @@ button.link {
   background: transparent;
   box-shadow: none;
   color: var(--text-soft);
-  font-size: 0.85rem;
+  font-size: 0.9rem;
 }
 
 .toggle button:hover:not(:disabled),
@@ -614,15 +1127,23 @@ button.link:hover:not(:disabled) {
 }
 
 button.link {
-  margin-right: -0.5rem;
+  justify-self: start;
+  margin-left: -0.5rem;
   padding: 0 0.5rem;
   font-weight: 500;
   text-decoration: underline;
 }
 
+.drawn b {
+  font-size: 1.5rem;
+  font-style: italic;
+  font-weight: 800;
+}
+
 .progress-bar {
   display: flex;
   height: 0.75rem;
+  margin: 0.4rem 0 0.6rem;
   overflow: hidden;
   border-radius: 1rem;
   background: rgb(0 0 0 / 35%);
@@ -632,55 +1153,141 @@ button.link {
   transition: width 0.5s;
 }
 
-.progress-bar [data-level="high"] { background: var(--high); }
-.progress-bar [data-level="medium"] { background: var(--medium); }
-.progress-bar [data-level="low"] { background: var(--low); }
+.page-map [data-level="high"] { --color: var(--high); }
+.page-map [data-level="medium"] { --color: var(--medium); }
+.page-map [data-level="low"] { --color: var(--low); }
 
-.rule,
-#loading {
+.progress-bar i,
+.levels li::before {
+  background: var(--color);
+}
+
+.levels {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 1rem;
+  margin: 0;
+  padding: 0;
+  color: var(--text-soft);
+  font-size: 0.85rem;
+  list-style: none;
+}
+
+.levels li::before {
+  content: "";
+  display: inline-block;
+  width: 0.75rem;
+  height: 0.75rem;
+  margin-right: 0.4rem;
+  border-radius: 50%;
+}
+
+.records {
+  margin: 0;
+  padding: 0.3rem 1rem;
+  border: 1px solid var(--line);
+  border-radius: 1.2rem;
+  background: var(--panel);
+  list-style: none;
+}
+
+.records li {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 0.5rem 0;
+}
+
+.records li + li {
+  border-top: 1px solid var(--line);
+}
+
+.records span {
   color: var(--text-soft);
   font-size: 0.9rem;
+  white-space: nowrap;
 }
 
-#loading:empty {
-  display: none;
-}
-
-/* Wide: menu on the left, large map on the right. */
-@media (min-width: 40rem) {
-  #home {
-    grid-template-columns: minmax(18rem, 27rem) 1fr;
-    align-items: center;
-    align-content: center;
-    gap: clamp(1.5rem, 4vw, 4rem);
-    width: 100%;
-    max-width: 90rem;
-    margin: 0 auto;
-  }
-
-  .map {
-    grid-column: 2;
-    grid-row: 1;
-    height: min(54vw, 100vh - 7.5rem);
-    height: min(54vw, 100dvh - 7.5rem);
-  }
-
-  .menu {
-    grid-column: 1;
-    grid-row: 1;
-    margin: 0;
-  }
-
-  .tagline {
-    margin-bottom: 0.5rem;
-    font-size: clamp(2rem, 4.6vw, 3.9rem);
-  }
+.records b {
+  color: var(--text);
+  font-size: 1.2rem;
+  font-style: italic;
+  font-weight: 800;
 }
 
 @media (max-width: 40rem) {
-  .raised text {
-    font-size: 58px;
-    stroke-width: 13;
+  .page-map .art {
+    height: 42vh;
+    height: 42dvh;
+  }
+}
+
+/* Wide: text on the left, large illustration on the right. */
+@media (min-width: 40rem) {
+  .home {
+    gap: 1.1rem;
+    padding-top: 0.5rem;
+  }
+
+  .hero {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr);
+    align-items: center;
+    gap: clamp(1rem, 3vw, 3rem);
+  }
+
+  .hero .map {
+    order: 0;
+    height: clamp(16rem, min(56vh, 48vw), 40rem);
+    margin: -1rem 0; /* the map has empty space around it */
+  }
+
+  .daily-card {
+    gap: 1rem;
+    padding: clamp(1.25rem, 3vw, 2.5rem);
+  }
+
+  .cards {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+
+  .notice {
+    bottom: 1.5rem;
+  }
+
+  .page {
+    grid-template-columns: minmax(17rem, 28rem) minmax(0, 1fr);
+    align-content: center;
+    align-items: center;
+    gap: clamp(1.5rem, 5vw, 5rem);
+  }
+
+  .page-main {
+    margin: 0;
+  }
+
+  .art {
+    order: 0;
+    height: min(46vw, 100vh - 8rem);
+    height: min(46vw, 100dvh - 8rem);
+  }
+
+  .art > .paper {
+    height: auto;
+    width: min(85%, 72vh);
+  }
+}
+
+/* Phone in landscape */
+@media (min-width: 40rem) and (max-height: 500px) {
+  .page {
+    align-content: start;
+  }
+
+  .art {
+    position: sticky;
+    top: 1rem;
+    align-self: start;
   }
 }
 
@@ -778,6 +1385,28 @@ button.link {
   display: none;
 }
 
+/* Time left: in the place of the small map while drawing. */
+.clock {
+  position: absolute;
+  top: 0;
+  right: 0;
+  display: grid;
+  place-items: center;
+  min-width: 3.25rem;
+  min-height: 2.5rem;
+  padding: 0 0.7rem;
+  border-radius: 2rem;
+  background: rgb(0 0 0 / 35%);
+  font-size: 1.4rem;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+}
+
+.clock.urgent {
+  background: var(--low);
+  color: #2b0a04;
+}
+
 /* Small map locating the department: in the room left on the right of the name and score, so it
    never shifts or covers the drawing. */
 .info {
@@ -839,11 +1468,6 @@ button.link {
   width: 100%;
   aspect-ratio: 1;
   border-radius: 1.25rem;
-  /* Grid paper: ten squares per side. */
-  background:
-    linear-gradient(var(--grid) 1px, transparent 1px) 0 -1px / 100% 10%,
-    linear-gradient(90deg, var(--grid) 1px, transparent 1px) -1px 0 / 10% 100%,
-    var(--paper);
   /* Shadow rather than border, to keep pointer coordinates aligned. */
   box-shadow: 0 0 0 5px rgb(255 255 255 / 16%), 0 20px 45px rgb(0 0 0 / 35%);
   cursor: crosshair;
@@ -942,6 +1566,11 @@ button.link {
 
   #status {
     margin-right: 0;
+  }
+
+  .info .clock {
+    position: static;
+    justify-self: start;
   }
 
   .mini-map {
@@ -1105,7 +1734,12 @@ button.link {
 }
 
 .route-head {
+  position: relative;
   grid-area: head;
+}
+
+.route-head:has(.clock:not([hidden])) {
+  padding-right: 4rem;
 }
 
 #route h2 {
@@ -1202,6 +1836,17 @@ button.link {
   height: 100%;
   min-height: 0;
   overflow: visible;
+}
+
+/* Harder setting: one single land, without the borders. */
+.no-borders .department {
+  fill: var(--blank-0);
+  stroke: var(--blank-0);
+}
+
+/* A slow change would show the borders for a moment. */
+.route-map .department {
+  transition: none;
 }
 
 .route-foot {
@@ -1354,7 +1999,7 @@ button.link {
     font-size: 1.1rem;
   }
 
-  .route-map {
+  #route-map {
     margin-top: calc(-1 * clamp(0rem, 12vh, 8rem));
     height: calc(100% + clamp(0rem, 12vh, 8rem));
   }
@@ -1500,27 +2145,6 @@ button.link {
   background: var(--paper);
 }
 
-.details path {
-  stroke-linejoin: round;
-  stroke-width: 2;
-  vector-effect: non-scaling-stroke;
-}
-
-.details .trace {
-  fill: var(--trace-fill);
-  stroke: var(--trace);
-}
-
-.details .rival {
-  fill: var(--rival-fill);
-  stroke: var(--rival);
-}
-
-.details .model {
-  fill: var(--model-fill);
-  stroke: var(--model);
-}
-
 .details .plate {
   font-size: 0.8rem;
 }
@@ -1570,7 +2194,8 @@ button.link {
 
 @media (min-width: 56rem) {
   .details {
-    grid-template-columns: repeat(5, 1fr);
+    grid-template-columns: repeat(var(--columns, 5), minmax(0, 13rem));
+    justify-content: center;
     gap: 1rem;
   }
 

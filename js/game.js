@@ -1,19 +1,24 @@
-// Entry point: flow of a game (home, rounds, final result).
+// Entry point: flow of a drawing game (rounds, final result), and links between pages and games.
 import { animate, easeOut } from './animation.js';
-import { drawMap, drawMiniMap } from './map.js';
-import { dailyNumber, timeLeft, shareText, pickDaily } from './daily.js';
+import { overlay, thumbnail } from './art.js';
+import { createClock } from './clock.js';
+import { dailyNumber, pickDaily, shareText, timeLeft } from './daily.js';
+import { ask } from './dialog.js';
 import { createDrawingArea } from './drawing.js';
 import {
-  createDuelStore, decodeDuel, encodeDuel, cleanNickname, challengeText, resultText, duelTotal,
+  challengeText, cleanNickname, createDuelStore, decodeDuel, duelTotal, encodeDuel, resultText,
 } from './duel.js';
-import { createRouteScreen } from './route-screen.js';
 import { fitToFrame, loadDepartments } from './geo.js';
-import { share } from './share.js';
-import { createProgress, MODES } from './progress.js';
+import { drawMiniMap } from './map.js';
+import { createNavigation, PAGES } from './navigation.js';
+import { createPages } from './pages.js';
+import { createProgress } from './progress.js';
+import { createRouteScreen } from './route-screen.js';
 import { compare, level, resample } from './score.js';
+import { createSettings, isRanked } from './settings.js';
+import { share } from './share.js';
 
-const ROUND_COUNT = 5;
-const PREVIEW_SECONDS = 3; // easy mode, in seconds
+const ROUND_COUNT = 5; // daily challenge and duel
 const SCORE_DURATION = 1500; // score count-up, in milliseconds
 
 const MESSAGES = {
@@ -39,22 +44,44 @@ const GAME_VERDICTS = [
   [0, 'La prochaine sera la bonne'],
 ];
 
+const LEAVE_GAME = {
+  title: 'Quitter la partie ?',
+  text: 'La partie en cours sera perdue.',
+  accept: 'Quitter',
+  refuse: 'Continuer',
+};
+const LEAVE_DUEL = {
+  title: 'Quitter sans envoyer ?',
+  text: "Votre ami n'a pas encore reçu le lien : ce duel sera perdu.",
+  accept: 'Quitter',
+  refuse: 'Rester',
+};
+const CLEAR_PROGRESS = {
+  title: 'Tout effacer ?',
+  text: 'Vos records, votre carte et votre série de défis seront perdus.',
+  accept: 'Effacer',
+  refuse: 'Annuler',
+};
+
 const $ = (id) => document.getElementById(id);
-const screens = [$('home'), $('duel'), $('round'), $('route'), $('end')];
+const screens = [...PAGES.map((page) => $(`page-${page}`)), $('round'), $('route'), $('end')];
 
 let departments = [];
-let franceMap = null;
 let miniMap = null; // locates the department after validation
-let mapMode = null; // mode whose scores are shown on the map
-// { mode, picks, results: [{ score, drawing, trace, model, previous, rival }] }, plus: for the
-// daily challenge, number; for a duel, nickname, opponent (null until they have played) and the
-// received link.
+// { mode: 'draw' | 'daily' | 'duel', preview, seconds, picks, results: [{ score, drawing, trace,
+// model, previous, rival }] }, plus: ranked for a drawing game; number for the daily challenge;
+// nickname, opponent (null until they have played) and the received link for a duel. Without a
+// drawing when time is up, drawing and trace are null.
 let game = null;
 let receivedDuel = null; // { link, picks, players } waiting for the nickname
-let timer = null; // easy mode countdown
+let previewTimer = null;
 let stopScore = () => {};
+let opened = false; // a page has been shown
 let routeScreen = null; // route mode screen
 const progress = createProgress();
+const settings = createSettings();
+const pages = createPages({ progress, settings });
+const clock = createClock($('clock'));
 const duelStore = createDuelStore();
 
 const board = createDrawingArea($('drawing'), (state) => {
@@ -64,8 +91,8 @@ const board = createDrawingArea($('drawing'), (state) => {
 });
 
 const pickVerdict = (list, score) => list.find(([minimum]) => score >= minimum)[1];
-// Daily challenge and duel are played without help: their scores count on the classic mode map.
-const countedMode = () => (game.mode === 'easy' ? 'easy' : 'classic');
+// Scores with and without preview are kept apart.
+const countedMode = () => (game.preview ? 'easy' : 'classic');
 const gameTotal = () => game.results.reduce((sum, { score }) => sum + score, 0);
 
 function showScreen(screen) {
@@ -97,8 +124,12 @@ function currentDepartment() {
   return game.picks[game.results.length];
 }
 
-function startGame(mode) {
-  game = { mode, picks: pickRandom(departments, ROUND_COUNT), results: [] };
+// Draws a new game with the settings of the page.
+function startDraw() {
+  const { preview, rounds, seconds } = settings.get('draw');
+  const ranked = isRanked('draw', settings.get('draw'));
+  game = { mode: 'draw', preview, seconds, ranked, picks: pickRandom(departments, rounds), results: [] };
+  navigation.startGame('#/draw/play');
   showScreen($('round'));
   startRound();
 }
@@ -112,22 +143,13 @@ function openDaily() {
     ...overlay(compare(trace, picks[i].outline)),
   }));
   game = { mode: 'daily', number, picks, results };
+  navigation.startGame('#/daily/play');
   if (results.length === ROUND_COUNT) {
     showEnd();
   } else {
     showScreen($('round'));
     startRound();
   }
-}
-
-// Places the compared outlines in the same frame, with the opponent's drawing if there is one:
-// rival = { score, trace }.
-function overlay(comparison, rivalRound, outline) {
-  const outlines = [comparison.trace, comparison.model];
-  if (rivalRound) outlines.push(compare(rivalRound.trace, outline).trace);
-  const [trace, model, rivalTrace] = fitToFrame(outlines);
-  const rival = rivalRound && { score: rivalRound.score, trace: rivalTrace };
-  return { trace, model, rival };
 }
 
 // --- Duel by link ---
@@ -137,15 +159,9 @@ const gameUrl = () => window.location.origin + window.location.pathname;
 const duelUrl = (link) => `${gameUrl()}#duel=${link}`;
 const departmentsFor = (picks) => picks.map((code) => departments.find((d) => d.code === code));
 
-// Removes the open duel from the URL, so that reloading does not go back to it.
-function clearUrl() {
-  if (window.location.hash) window.history.replaceState(null, '', window.location.pathname);
-}
-
-// Asks for the nickname, to start a duel or take up the one received.
-function askNickname(received = null) {
+// Prepares the duel page, to start a duel or take up the one received.
+function prepareDuel(received = null) {
   receivedDuel = received;
-  if (!received) clearUrl();
   const opponent = received?.players[0].nickname;
   $('duel-title').textContent = received ? `${opponent} vous défie !` : 'Défiez un ami';
   $('duel-text').textContent = received
@@ -153,8 +169,6 @@ function askNickname(received = null) {
     : 'Dessinez 5 départements, puis envoyez le lien : votre ami jouera les mêmes. Le meilleur total gagne.';
   $('duel-play').textContent = received ? 'Relever le défi' : 'Commencer';
   $('nickname').value = duelStore.getNickname();
-  showScreen($('duel'));
-  setFocus('duel-title');
 }
 
 function startDuel(nickname) {
@@ -167,22 +181,21 @@ function startDuel(nickname) {
     picks: receivedDuel ? departmentsFor(receivedDuel.picks) : pickRandom(departments, ROUND_COUNT),
     results: [],
   };
+  // Reloading during a received duel leads back to the invitation.
+  navigation.startGame(receivedDuel ? `#duel=${receivedDuel.link}&play` : '#/duel/play');
   showScreen($('round'));
   startRound();
 }
 
-// Reads the URL: a duel to take up, a finished duel, or nothing.
-function openLink() {
-  const link = new URLSearchParams(window.location.hash.slice(1)).get('duel');
-  if (link === null) return;
+// Opens a duel link: a duel to take up, or a finished one.
+function openDuel(link) {
   // A duel already played on this device shows its result.
   const duel = decodeDuel(duelStore.getResult(link) ?? link, codes());
-  leaveGame();
   if (!duel) {
-    goHome();
+    navigation.leave('home');
     $('loading').textContent = 'Ce lien de duel est incomplet. Demandez à votre ami de vous le renvoyer.';
   } else if (duel.players.length === 1) {
-    askNickname({ link, ...duel });
+    showPage('duel', { link, ...duel });
   } else {
     showDuel(duel);
   }
@@ -254,26 +267,27 @@ function showDuelEnd() {
   if (!viewing) {
     const result = currentDuelLink();
     duelStore.saveResult(game.link, result);
-    window.history.replaceState(null, '', duelUrl(result)); // reloading shows the result
+    navigation.renameGame(`#duel=${result}`); // reloading shows the result
   }
 }
 
 function startRound() {
   const { code, name, outline } = currentDepartment();
   stopScore();
-  $('round-progress').textContent = `Département ${game.results.length + 1} sur ${ROUND_COUNT}`;
+  $('round-progress').textContent = `Département ${game.results.length + 1} sur ${game.picks.length}`;
   $('number').textContent = code;
   $('name').textContent = name;
   renderScoreboard();
   toggleResult(false);
   board.reset();
   setFocus('name');
-  if (game.mode === 'easy') showPreview(outline);
+  if (game.preview) showPreview(outline);
+  else clock.start(game.seconds, timeUp);
 }
 
-// Easy mode: preview and countdown, while drawing is blocked.
+// Preview and countdown, while drawing is blocked.
 function showPreview(outline) {
-  let remaining = PREVIEW_SECONDS;
+  let remaining = game.preview;
   board.show(...fitToFrame([outline]));
   $('status').textContent = 'Mémorisez la silhouette...';
   const countDown = () => {
@@ -281,9 +295,10 @@ function showPreview(outline) {
     $('countdown').textContent = remaining;
     if (remaining === 0) {
       board.reset();
+      clock.start(game.seconds, timeUp);
     } else {
       remaining -= 1;
-      timer = setTimeout(countDown, 1000);
+      previewTimer = setTimeout(countDown, 1000);
     }
   };
   countDown();
@@ -291,6 +306,7 @@ function showPreview(outline) {
 
 // Progress dots and total, at the top of the screen.
 function renderScoreboard() {
+  $('dots').classList.toggle('many', game.picks.length > ROUND_COUNT);
   $('dots').replaceChildren(...game.picks.map((_, i) => {
     const dot = document.createElement('li');
     const result = game.results[i];
@@ -320,29 +336,48 @@ function toggleResult(visible) {
   $('status').classList.toggle('sr-only', visible);
 }
 
+// Time is up: the drawing counts as it is, if there is one.
+function timeUp() {
+  if (board.finish()) {
+    submit();
+    return;
+  }
+  const [model] = fitToFrame([currentDepartment().outline]);
+  board.show(model);
+  showResult({ score: 0, drawing: null, trace: null, model }, 'Temps écoulé !');
+}
+
 function submit() {
   const drawing = resample(board.getOutline());
-  const { outline } = currentDepartment();
+  const { code, outline } = currentDepartment();
   const comparison = compare(drawing, outline);
   const rivalRound = game.opponent?.rounds[game.results.length];
   const { trace, model, rival } = overlay(comparison, rivalRound, outline);
   const { score } = comparison;
-  const verdict = rival ? duelVerdict(score, rival.score) : pickVerdict(VERDICTS, score);
   // Saved right away: leaving the game does not lose this score.
-  const previous = progress.saveRound(countedMode(), currentDepartment().code, score);
+  const previous = progress.saveRound(countedMode(), code, score);
   if (game.mode === 'daily') {
     const rounded = drawing.map((point) => point.map((v) => Math.round(v * 1000) / 1000));
     progress.saveDaily(game.number, { score, trace: rounded });
   }
-  miniMap.locate(currentDepartment().code);
+  board.reveal(drawing, trace, model, rival?.trace);
   // No gain shown for the daily challenge (incomplete after resuming) nor in a duel.
-  const gain = ['daily', 'duel'].includes(game.mode) ? undefined : previous;
-  game.results.push({ score, drawing, trace, model, rival, previous: gain });
+  const gain = game.mode === 'draw' ? previous : undefined;
+  const verdict = rival ? duelVerdict(score, rival.score) : pickVerdict(VERDICTS, score);
+  showResult({ score, drawing, trace, model, rival, previous: gain }, verdict);
+}
 
+// Result of the round, under the revealed outline.
+function showResult(result, verdict) {
+  const { score, rival } = result;
+  clock.stop();
+  miniMap.locate(currentDepartment().code);
+  game.results.push(result);
+
+  $('legend-trace').hidden = !result.trace;
   $('legend-trace').textContent = rival ? 'Vous' : 'Votre tracé'; // three legends: less room
   $('legend-rival').hidden = !rival;
   $('legend-rival').textContent = game.opponent?.nickname ?? '';
-  board.reveal(drawing, trace, model, rival?.trace);
   $('status').textContent = `Score : ${score} / 100. ${verdict}`;
   $('verdict').textContent = verdict;
   $('result').dataset.level = level(score);
@@ -353,27 +388,32 @@ function submit() {
   });
   renderScoreboard();
   $('next').textContent =
-    game.results.length < ROUND_COUNT ? 'Département suivant' : 'Voir le résultat';
+    game.results.length < game.picks.length ? 'Département suivant' : 'Voir le résultat';
   toggleResult(true);
   setFocus('next');
 }
 
 function advance() {
-  if (game.results.length < ROUND_COUNT) startRound();
+  if (game.results.length < game.picks.length) startRound();
   else showEnd();
 }
 
 function gameTitle() {
   if (game.mode === 'daily') return `Défi du jour n° ${game.number}`;
-  return game.mode === 'easy' ? 'Mode facile' : 'Mode classique';
+  return [
+    'Dessin',
+    game.preview > 0 && 'avec aperçu',
+    game.seconds > 0 && `chrono ${game.seconds} s`,
+  ].filter(Boolean).join(', ');
 }
 
 function showEnd() {
   const total = gameTotal();
   stopScore();
   board.reset();
-  $('end-title').textContent = pickVerdict(GAME_VERDICTS, total / ROUND_COUNT);
+  $('end-title').textContent = pickVerdict(GAME_VERDICTS, total / game.picks.length);
   $('total').textContent = total;
+  $('maximum').textContent = `/ ${100 * game.picks.length}`;
   $('caption').textContent = gameTitle();
   $('share').textContent = 'Partager';
   $('record').classList.remove('new');
@@ -381,6 +421,8 @@ function showEnd() {
   else if (game.mode === 'duel') showDuelEnd();
   else showRecord(total);
 
+  // After a solo game, back to the page with its settings; otherwise, to all the modes.
+  $('back-home').textContent = game.mode === 'draw' ? 'Réglages' : 'Autres modes';
   const duel = game.mode === 'duel';
   const toSend = duel && !game.viewing;
   $('total-block').hidden = duel && Boolean(game.opponent);
@@ -392,13 +434,18 @@ function showEnd() {
   $('share').classList.toggle('primary', shareFirst);
   $('share').classList.toggle('large', toSend);
   $('replay').classList.toggle('primary', !shareFirst);
+  $('details').style.setProperty('--columns', Math.min(game.picks.length, ROUND_COUNT));
   $('details').replaceChildren(...game.picks.map(createCard));
   showScreen($('end'));
   setFocus('end-title');
 }
 
 function showRecord(total) {
-  const record = progress.saveGame(game.mode, total);
+  if (!game.ranked) {
+    $('record').textContent = 'Partie libre : ne compte pas pour le record.';
+    return;
+  }
+  const record = progress.saveGame(countedMode(), total);
   const beaten = total > (record ?? 0);
   $('record').classList.toggle('new', beaten);
   $('record').textContent = beaten ? 'Nouveau record !' : `Record : ${record ?? 0}`;
@@ -415,7 +462,7 @@ function currentShareText() {
     const url = duelUrl(currentDuelLink());
     return game.opponent ? resultText([game.opponent, me()], url) : challengeText(me(), url);
   }
-  const title = { daily: `défi n° ${game.number}`, easy: 'mode facile', classic: 'mode classique' }[game.mode];
+  const title = game.mode === 'daily' ? `défi n° ${game.number}` : gameTitle().toLowerCase();
   return shareText(title, game.results.map(({ score }) => score), gameUrl());
 }
 
@@ -433,14 +480,8 @@ async function shareGame() {
 function createCard({ code, name }, i) {
   const { score, trace, model, previous, rival } = game.results[i];
   const element = document.createElement('li');
-  const toPath = (outline) =>
-    `M${outline.map((p) => p.map((v) => (v * 100).toFixed(1)).join(' ')).join('L')}Z`;
   element.innerHTML = `
-    <svg viewBox="0 0 100 100" aria-hidden="true">
-      <path class="model" d="${toPath(model)}"/>
-      ${rival ? `<path class="rival" d="${toPath(rival.trace)}"/>` : ''}
-      <path class="trace" d="${toPath(trace)}"/>
-    </svg>
+    ${thumbnail({ trace, model, rival: rival?.trace })}
     <span class="plate"></span>
     <span class="name"></span>
     <span class="gain"></span>
@@ -465,68 +506,67 @@ function createCard({ code, name }, i) {
   return element;
 }
 
-// Home: records, colored map and progress of the chosen mode.
-function renderProgress(mode) {
-  const data = progress.read();
-  mapMode = mode ?? data.lastMode;
-  for (const m of MODES) {
-    const { record } = data[m];
-    $(`record-${m}`).hidden = record === null;
-    $(`record-${m}`).querySelector('b').textContent = record;
-    $(`map-${m}`).setAttribute('aria-pressed', m === mapMode);
-  }
-  const { scores } = data[mapMode];
-  const levels = Object.values(scores).map(level);
-  const started = MODES.some((m) => Object.keys(data[m].scores).length > 0);
-  $('progress-panel').hidden = !started;
-  $('rule').hidden = started; // the player already knows the rules
-  $('drawn-count').textContent = levels.length;
-  for (const segment of $('progress-bar').children) {
-    const count = levels.filter((n) => n === segment.dataset.level).length;
-    segment.style.width = `${(100 * count) / departments.length}%`;
-  }
-  $('record-route').hidden = data.routes === 0;
-  $('record-route').querySelector('b').textContent = data.routes;
-  franceMap?.colorize(scores, started);
-  renderDaily();
-}
+// --- Pages ---
 
-// Daily challenge button: to play, to resume or finished.
-function renderDaily() {
-  const number = dailyNumber();
-  const { results, streak } = progress.getDaily(number);
-  const finished = results.length === ROUND_COUNT;
-  const total = results.reduce((sum, { score }) => sum + score, 0);
-  let text = 'Les mêmes 5 départements pour tous';
-  if (finished) text = `Prochain dans ${timeLeft()}`;
-  else if (results.length > 0) text = `À reprendre : ${results.length} sur ${ROUND_COUNT}`;
-  else if (streak > 0) text = `Série en cours : ${streak} jour${streak > 1 ? 's' : ''}`;
-  $('daily-text').textContent = text;
-  $('daily-label').textContent = finished ? 'Score' : 'Défi';
-  $('daily-value').textContent = finished ? total : `n° ${number}`;
-}
-
-function leaveGame() {
-  clearTimeout(timer);
+// Stops everything that is running before changing screens.
+function stopGame() {
+  clearTimeout(previewTimer);
+  clock.stop();
+  routeScreen?.stop();
   stopScore();
   $('countdown').hidden = true;
   board.reset();
 }
 
-function goHome() {
-  leaveGame();
-  clearUrl();
-  $('loading').textContent = '';
-  renderProgress();
-  showScreen($('home'));
-  setFocus('play-daily');
+function showPage(page, received = null) {
+  if (page === 'duel') prepareDuel(received);
+  // Solo modes are found under "Jouer".
+  const section = ['draw', 'route'].includes(page) ? 'home' : page;
+  for (const link of document.querySelectorAll('.nav a')) {
+    if (link.dataset.page === section) link.setAttribute('aria-current', 'page');
+    else link.removeAttribute('aria-current');
+  }
+  showScreen($(`page-${page}`));
+  pages.render(page);
 }
 
-$('play-daily').addEventListener('click', openDaily);
-$('play-classic').addEventListener('click', () => startGame('classic'));
-$('play-easy').addEventListener('click', () => startGame('easy'));
-$('play-route').addEventListener('click', () => routeScreen.startRun());
-$('play-duel').addEventListener('click', () => askNickname());
+// Called by the navigation, for a page or a duel link.
+function open({ page, duel }) {
+  const firstPage = !opened;
+  opened = true;
+  stopGame();
+  $('loading').textContent = '';
+  if (duel !== undefined) {
+    openDuel(duel);
+    return;
+  }
+  showPage(page);
+  // The link or button just used may be hidden now.
+  if (!firstPage) $(`page-${page}`).querySelector('h2').focus({ preventScroll: true });
+}
+
+// Asks before losing something.
+async function canLeave() {
+  if (!$('route').hidden) {
+    return !routeScreen.inProgress() || ask(LEAVE_GAME);
+  }
+  if (!$('round').hidden) {
+    // The daily challenge resumes where it was left: nothing to confirm.
+    const wouldLose = game.mode !== 'daily' && game.results.length > 0;
+    return !wouldLose || ask(LEAVE_GAME);
+  }
+  const linkLost = game.mode === 'duel' && !game.viewing && !game.opponent && !game.sent;
+  return !linkLost || ask(LEAVE_DUEL);
+}
+
+const navigation = createNavigation({ open, canLeave });
+
+for (const page of ['home', 'daily']) $(`${page}-daily-play`).addEventListener('click', openDaily);
+$('play-draw').addEventListener('click', startDraw);
+$('play-route').addEventListener('click', () => {
+  navigation.startGame('#/route/play');
+  routeScreen.startRun(settings.get('route'));
+});
 $('duel-form').addEventListener('submit', (e) => {
   e.preventDefault();
   const nickname = cleanNickname($('nickname').value);
@@ -534,53 +574,46 @@ $('duel-form').addEventListener('submit', (e) => {
   if (nickname) startDuel(nickname);
   else $('duel-form').reportValidity();
 });
-$('duel-cancel').addEventListener('click', goHome);
 $('reset').addEventListener('click', () => {
   board.reset();
   setFocus('name');
 });
 $('submit').addEventListener('click', submit);
 $('next').addEventListener('click', advance);
-$('quit').addEventListener('click', () => {
-  // The daily challenge resumes where it was left: nothing to confirm.
-  const wouldLose = $('round').hidden
-    ? routeScreen.inProgress()
-    : game.mode !== 'daily' && game.results.length > 0;
-  if (!wouldLose || window.confirm('Quitter la partie en cours ?')) goHome();
+$('quit').addEventListener('click', async () => {
+  if (await canLeave()) navigation.leave();
 });
 $('replay').addEventListener('click', () => {
-  if (game.mode === 'duel') askNickname();
-  else startGame(game.mode);
+  if (game.mode === 'duel') navigation.leave('duel');
+  else startDraw();
 });
 $('share').addEventListener('click', shareGame);
-$('route-home').addEventListener('click', goHome);
-$('back-home').addEventListener('click', () => {
-  const linkLost = game.mode === 'duel' && !game.opponent && !game.sent;
-  if (!linkLost || window.confirm("Vous n'avez pas envoyé le lien : ce duel sera perdu. Quitter ?")) goHome();
+$('route-home').addEventListener('click', () => navigation.leave('route'));
+$('back-home').addEventListener('click', async () => {
+  if (await canLeave()) navigation.leave(game.mode === 'draw' ? 'draw' : 'home');
 });
-window.addEventListener('hashchange', openLink); // link opened in a tab where the game is already running
-for (const mode of MODES) {
-  $(`map-${mode}`).addEventListener('click', () => renderProgress(mode));
-}
-$('clear').addEventListener('click', () => {
-  if (!window.confirm('Effacer vos records, votre carte et votre série de défis ?')) return;
+$('clear').addEventListener('click', async () => {
+  if (!await ask(CLEAR_PROGRESS)) return;
   progress.clear();
-  renderProgress();
-  setFocus('play-daily');
+  pages.render('map');
 });
 
 // Page left open: the daily challenge and the time left must follow the clock.
 function refresh() {
   if (document.hidden || departments.length === 0) return;
-  if (!$('home').hidden) renderDaily();
+  if (!$('page-home').hidden || !$('page-daily').hidden) pages.renderDaily();
   if (!$('end').hidden && game.mode === 'daily') showStreak();
 }
 setInterval(refresh, 30000);
 document.addEventListener('visibilitychange', refresh);
 
+// A page can be shown while the departments are loading; a duel cannot.
+const waiting = !window.location.hash.includes('duel=');
+if (waiting) navigation.read();
+$('loading').textContent = 'Chargement des départements...';
+
 try {
   departments = await loadDepartments();
-  $('play-daily').disabled = false;
   routeScreen = createRouteScreen({
     departments,
     showScreen,
@@ -588,15 +621,12 @@ try {
     getRecord: () => progress.read().routes,
     saveRecord: progress.saveRoutes,
   });
-  $('play-route').disabled = false;
-  $('play-duel').disabled = false;
-  $('play-classic').disabled = false;
-  $('play-easy').disabled = false;
-  $('loading').textContent = '';
   miniMap = drawMiniMap($('mini-map'), departments);
-  franceMap = drawMap($('map'), departments);
-  renderProgress();
-  openLink();
+  pages.load(departments);
+  $('loading').textContent = '';
+  const shown = PAGES.find((page) => !$(`page-${page}`).hidden);
+  if (waiting) pages.render(shown);
+  else navigation.read();
 } catch (error) {
   console.error(error);
   if (departments.length === 0) {

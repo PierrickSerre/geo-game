@@ -1,0 +1,34 @@
+// Confirmation window, in the style of the game instead of the browser's.
+
+const $ = (id) => document.getElementById(id);
+
+// Resolves to true if the player accepts. Escape and a click outside refuse. Asking again while the
+// window is open refuses the first question.
+let answer = () => {};
+
+export function ask({ title, text, accept, refuse }) {
+  const dialog = $('dialog');
+  answer(false);
+  $('dialog-title').textContent = title;
+  $('dialog-text').textContent = text;
+  $('dialog-accept').textContent = accept;
+  $('dialog-refuse').textContent = refuse;
+  return new Promise((resolve) => {
+    answer = (accepted) => {
+      answer = () => {};
+      dialog.close();
+      resolve(accepted);
+    };
+    dialog.showModal();
+  });
+}
+
+$('dialog-accept').addEventListener('click', () => answer(true));
+$('dialog-refuse').addEventListener('click', () => answer(false));
+$('dialog').addEventListener('close', () => {
+  if (!$('dialog').open) answer(false); // Escape, or the back button of a phone
+});
+// The content fills the window: a click on the element itself is outside.
+$('dialog').addEventListener('click', (e) => {
+  if (e.target === $('dialog')) answer(false);
+});
