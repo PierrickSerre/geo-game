@@ -1,92 +1,86 @@
 # Geografix
 
-Un jeu web de géographie : dessinez de mémoire le contour des départements
-français, le jeu note la précision de votre tracé.
+A web geography game about the French departments: draw their outlines from memory, or find your way
+from one to another. The game itself is in French.
 
-**Jouer : https://pierrickserre.github.io/geografix/**
+**Play: https://pierrickserre.github.io/geografix/**
 
-## Règles
+## Modes
 
-- Une partie compte 5 départements de métropole, tirés au hasard.
-- Chaque contour se dessine d'un seul trait, à la souris ou au doigt. La forme
-  se referme toute seule.
-- Seule la forme est notée, sur 100. La taille et la position ne comptent pas,
-  mais l'orientation compte : gardez le nord en haut.
-- Le défi du jour propose les mêmes 5 départements à tout le monde, avec un seul
-  essai par jour. Il se reprend là où on l'a laissé.
-- En duel, vous dessinez 5 départements puis envoyez un lien à un ami, qui joue les
-  mêmes et voit vos dessins après chaque manche. Le meilleur total gagne.
-- En mode trajet, nommez les départements à traverser pour en relier deux. Chaque
-  trajet réussi en lance un plus long, et les essais économisés servent pour la suite.
-- En mode facile, la silhouette s'affiche 3 secondes avant de dessiner.
+- **Classic**: draw 5 random departments of mainland France and Corsica, each in a single stroke, with
+  a mouse or a finger. The shape closes by itself. Only the shape is scored, out of 100: size and
+  position do not matter, but orientation does, so keep north up.
+- **Easy**: the same, with the outline shown for 3 seconds before drawing.
+- **Daily challenge**: the same 5 departments for everyone, one try per day. It resumes where you
+  left it.
+- **Duel**: draw 5 departments, then send a link to a friend, who plays the same ones and sees your
+  drawings after each round. The best total wins.
+- **Route**: name the departments to cross to link two of them. Each completed route leads to a longer
+  one, and the tries you save carry over.
 
-## Lancer en local
+## Run locally
 
-Le projet est en HTML, CSS et JavaScript, sans dépendance ni compilation. Il
-faut seulement un serveur local, car les modules ES ne se chargent pas en
-`file://` :
+The project is plain HTML, CSS and JavaScript, with no dependency and no build step. It only needs a
+local server, because ES modules do not load over `file://`:
 
 ```bash
 python3 -m http.server 8000
 ```
 
-Ouvrez ensuite http://localhost:8000. L'extension Live Server de VS Code
-convient aussi.
+Then open http://localhost:8000. The Live Server extension for VS Code works too.
 
-Tests (Node 22 ou plus récent) :
+Tests (Node 22 or later):
 
 ```bash
-node --test tests/
+node --test tests/*.test.js
 ```
 
-## Mettre en ligne
+## Deploy
 
-GitHub Pages publie la branche `main`. Avant chaque mise en ligne, augmentez le
-numéro de version dans `index.html`, pour que les navigateurs ne gardent pas
-d'anciens fichiers en cache :
+GitHub Pages publishes the `main` branch. Before each release, increase the version number in
+`index.html`, so that browsers do not keep old files in cache:
 
 ```bash
 perl -pi -e 's/\?v=(\d+)/"?v=".($1+1)/ge' index.html
 ```
 
-## Organisation du code
+## Code layout
 
-| Fichier | Rôle |
+| File | Role |
 |---|---|
-| `js/jeu.js` | Déroulé de la partie et interface |
-| `js/dessin.js` | Zone de dessin |
-| `js/geo.js` | Chargement et projection des contours |
-| `js/carte.js` | Carte de France en relief |
-| `js/defi.js` | Défi du jour : tirage selon la date, texte à partager |
-| `js/duel.js` | Duel : tout est encodé dans le lien, sans serveur |
-| `js/trajet.js` | Mode trajet : voisins, chemins, essais et recherche par nom |
-| `js/ecran-trajet.js` | Écran du mode trajet |
-| `js/partage.js` | Menu de partage ou copie |
-| `js/progression.js` | Records, meilleurs scores et avancement du défi |
+| `js/game.js` | Entry point: flow of a game and interface |
+| `js/drawing.js` | Drawing area |
+| `js/geo.js` | Loading and projection of the outlines |
+| `js/map.js` | Raised maps of France |
+| `js/daily.js` | Daily challenge: picks based on the date, text to share |
+| `js/duel.js` | Duel: everything is encoded in the link, without a server |
+| `js/route.js` | Route mode: neighbors, paths, tries and search by name |
+| `js/route-screen.js` | Route mode screen |
+| `js/share.js` | Share menu or copy |
+| `js/progress.js` | Records, best scores and daily challenge progress |
 | `js/animation.js` | Animations |
-| `js/score.js` | Calcul du score |
-| `data/departements.geojson` | Contours des départements |
+| `js/score.js` | Scoring |
+| `data/departments.geojson` | Outlines of the departments |
 
-## Calcul du score
+## Scoring
 
-Les deux contours sont ramenés à 200 points équidistants, centrés, puis mis à la
-même échelle. L'écart est la distance moyenne d'un contour à l'autre, mesurée
-dans les deux sens. Le barème se règle avec `ECART_PARFAIT` et `ECART_NUL`, en
-haut de `js/score.js`.
+Both outlines are resampled to 200 evenly spaced points, centered, then brought to the same scale. The
+gap is the mean distance from one outline to the other, measured both ways. The scale is set with
+`PERFECT_GAP` and `ZERO_GAP`, at the top of `js/score.js`.
 
-Pour les départements en plusieurs morceaux, seul le plus grand est gardé : les
-îles et les enclaves sont ignorées.
+For departments made of several pieces, only the largest one is kept: islands and enclaves are
+ignored.
 
-## Progression
+## Progress
 
-Le record de chaque mode et le meilleur score de chaque département sont gardés
-dans le navigateur (`localStorage`). Rien n'est envoyé en ligne.
+Records and the best score of each department are kept in the browser (`localStorage`). Nothing is sent
+online.
 
-## Données
+## Data
 
-Contours : IGN, Admin Express, édition 2018, simplifiés par le projet
-[france-geojson](https://github.com/gregoiredavid/france-geojson) et diffusés
-sous [Licence Ouverte](https://www.etalab.gouv.fr/licence-ouverte-open-licence/).
+Outlines: IGN, Admin Express, 2018 edition, simplified by the
+[france-geojson](https://github.com/gregoiredavid/france-geojson) project and released under the
+[Licence Ouverte](https://www.etalab.gouv.fr/licence-ouverte-open-licence/) (French open license).
 
-Police : [Rubik](https://github.com/googlefonts/rubik), sous licence SIL Open Font
-License (texte dans `polices/`).
+Font: [Rubik](https://github.com/googlefonts/rubik), under the SIL Open Font License (text in
+`fonts/`).

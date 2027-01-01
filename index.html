@@ -5,207 +5,206 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>Geografix : dessinez la France de mémoire</title>
   <meta name="description" content="Dessinez de mémoire le contour des départements français. Un nouveau défi chaque jour.">
-  <!-- Aperçu du lien dans les messageries et les réseaux : adresses complètes obligatoires. -->
+  <!-- Link preview in messaging apps and social networks: full URLs are required. -->
   <meta property="og:type" content="website">
   <meta property="og:site_name" content="Geografix">
   <meta property="og:locale" content="fr_FR">
   <meta property="og:title" content="Geografix : dessinez la France de mémoire">
   <meta property="og:description" content="5 départements, un seul trait chacun. Un nouveau défi chaque jour !">
   <meta property="og:url" content="https://pierrickserre.github.io/geografix/">
-  <meta property="og:image" content="https://pierrickserre.github.io/geografix/apercu.jpg">
+  <meta property="og:image" content="https://pierrickserre.github.io/geografix/preview.jpg">
   <meta property="og:image:width" content="1200">
   <meta property="og:image:height" content="630">
   <meta property="og:image:alt" content="Carte de France en relief, un département soulevé">
   <meta name="twitter:card" content="summary_large_image">
   <meta name="theme-color" content="#072238">
-  <link rel="icon" type="image/svg+xml" href="icone.svg">
-  <link rel="preload" href="polices/rubik.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="preload" href="polices/rubik-italique.woff2" as="font" type="font/woff2" crossorigin>
-  <!-- À chaque mise en ligne, augmenter partout le numéro ?v= ci-dessous : les
-       navigateurs rechargent alors tous les fichiers ensemble, au lieu de
-       mélanger d'anciennes versions en cache avec les nouvelles. -->
-  <link rel="stylesheet" href="style.css?v=8">
+  <link rel="icon" type="image/svg+xml" href="icon.svg">
+  <link rel="preload" href="fonts/rubik.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="fonts/rubik-italic.woff2" as="font" type="font/woff2" crossorigin>
+  <!-- On every release, increase every ?v= number below: browsers then reload all
+       files together, instead of mixing old cached versions with new ones. -->
+  <link rel="stylesheet" href="style.css?v=9">
   <script type="importmap">
     {
       "imports": {
-        "./js/animation.js": "./js/animation.js?v=8",
-        "./js/carte.js": "./js/carte.js?v=8",
-        "./js/defi.js": "./js/defi.js?v=8",
-        "./js/dessin.js": "./js/dessin.js?v=8",
-        "./js/duel.js": "./js/duel.js?v=8",
-        "./js/ecran-trajet.js": "./js/ecran-trajet.js?v=8",
-        "./js/geo.js": "./js/geo.js?v=8",
-        "./js/partage.js": "./js/partage.js?v=8",
-        "./js/progression.js": "./js/progression.js?v=8",
-        "./js/score.js": "./js/score.js?v=8",
-        "./js/trajet.js": "./js/trajet.js?v=8"
+        "./js/animation.js": "./js/animation.js?v=9",
+        "./js/map.js": "./js/map.js?v=9",
+        "./js/daily.js": "./js/daily.js?v=9",
+        "./js/drawing.js": "./js/drawing.js?v=9",
+        "./js/duel.js": "./js/duel.js?v=9",
+        "./js/route-screen.js": "./js/route-screen.js?v=9",
+        "./js/geo.js": "./js/geo.js?v=9",
+        "./js/share.js": "./js/share.js?v=9",
+        "./js/progress.js": "./js/progress.js?v=9",
+        "./js/score.js": "./js/score.js?v=9",
+        "./js/route.js": "./js/route.js?v=9"
       }
     }
   </script>
   <script>
-    // Si le jeu ne démarre pas, le dire au lieu de rester sur « Chargement ».
+    // If the game does not start, say so instead of staying on "Chargement".
     window.addEventListener('error', (e) => {
-      const message = document.getElementById('chargement');
+      const message = document.getElementById('loading');
       if (message && message.textContent) {
         message.textContent = `Le jeu n'a pas pu démarrer. Rechargez la page. (${e.message || 'fichier introuvable'})`;
       }
     }, true);
   </script>
-  <script type="module" src="js/jeu.js?v=8"></script>
+  <script type="module" src="js/game.js?v=9"></script>
 </head>
-<body data-ecran="accueil">
-  <header class="barre">
-    <h1 class="logo"><img src="icone.svg" alt="" width="36" height="36"><span>Geografix</span></h1>
-    <div id="tableau" class="tableau" hidden>
-      <ol id="pastilles" class="pastilles" aria-label="Scores de la partie"></ol>
-      <p class="points"><span id="points">0</span><span id="unite"> pts</span></p>
-      <button id="quitter" class="discret" type="button" aria-label="Quitter la partie">
+<body data-screen="home">
+  <header class="topbar">
+    <h1 class="logo"><img src="icon.svg" alt="" width="36" height="36"><span>Geografix</span></h1>
+    <div id="scoreboard" class="scoreboard" hidden>
+      <ol id="dots" class="dots" aria-label="Scores de la partie"></ol>
+      <p class="points"><span id="points">0</span><span id="unit"> pts</span></p>
+      <button id="quit" class="subtle" type="button" aria-label="Quitter la partie">
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>
       </button>
     </div>
   </header>
 
   <main>
-    <section id="accueil">
-      <svg id="carte" class="carte" viewBox="0 0 1160 996" role="img" aria-label="Carte en relief des départements français"></svg>
+    <section id="home">
+      <svg id="map" class="map" viewBox="0 0 1160 996" role="img" aria-label="Carte en relief des départements français"></svg>
       <div class="menu">
-        <h2 class="accroche">Dessinez la France de mémoire</h2>
-        <button id="jouer-defi" class="mode principal" type="button" disabled>
+        <h2 class="tagline">Dessinez la France de mémoire</h2>
+        <button id="play-daily" class="mode primary" type="button" disabled>
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5h14a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2zM3 10h18M8 2v5M16 2v5M9 15.5l2 2 4-4"/></svg>
-          <span><strong>Défi du jour</strong> <span id="defi-texte">Les mêmes 5 départements pour tous</span></span>
-          <span class="record-mode"><span id="defi-etiquette">Défi</span> <b id="defi-valeur"></b></span>
+          <span><strong>Défi du jour</strong> <span id="daily-text">Les mêmes 5 départements pour tous</span></span>
+          <span class="record-mode"><span id="daily-label">Défi</span> <b id="daily-value"></b></span>
         </button>
-        <button id="jouer-trajet" class="mode trajet" type="button" disabled>
+        <button id="play-route" class="mode route" type="button" disabled>
           <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="5" cy="19" r="2.5"/><circle cx="19" cy="5" r="2.5"/><path d="M7.5 19H16a3.5 3.5 0 0 0 0-7H8a3.5 3.5 0 0 1 0-7h8.5"/></svg>
           <span><strong>Trajet</strong> <span>Reliez deux départements</span></span>
-          <span id="record-trajet" class="record-mode" hidden>Record <b></b></span>
+          <span id="record-route" class="record-mode" hidden>Record <b></b></span>
         </button>
-        <button id="jouer-duel" class="mode duel" type="button" disabled>
+        <button id="play-duel" class="mode duel" type="button" disabled>
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4l11 11M20 4L9 15M4 4v4M4 4h4M20 4v4M20 4h-4M13 17l4-4M11 17l-4-4M16 16l4 4M8 16l-4 4"/></svg>
           <span><strong>Duel</strong> <span>Défiez un ami par lien</span></span>
         </button>
-        <div class="duo">
-          <button id="jouer" class="mode" type="button" disabled>
+        <div class="pair">
+          <button id="play-classic" class="mode" type="button" disabled>
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20l1-5L16 4l4 4L9 19z M13 7l4 4"/></svg>
             <strong>Classique</strong>
             <span>5 au hasard</span>
-            <span id="record-classique" class="record-mode" hidden>Record <b></b></span>
+            <span id="record-classic" class="record-mode" hidden>Record <b></b></span>
           </button>
-          <button id="jouer-facile" class="mode" type="button" disabled>
+          <button id="play-easy" class="mode" type="button" disabled>
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>
             <strong>Facile</strong>
             <span>Avec un aperçu</span>
-            <span id="record-facile" class="record-mode" hidden>Record <b></b></span>
+            <span id="record-easy" class="record-mode" hidden>Record <b></b></span>
           </button>
         </div>
-        <p id="regle" class="regle">
+        <p id="rule" class="rule">
           Un seul trait par département. Seule la forme est notée, ni la taille
           ni la position : gardez juste le nord en haut.
         </p>
-        <div id="progres" class="progres" hidden>
-          <div class="progres-tete">
+        <div id="progress-panel" class="progress-panel" hidden>
+          <div class="progress-head">
             <h3>Votre carte</h3>
-            <div class="bascule" role="group" aria-label="Scores affichés sur la carte">
-              <button id="carte-classique" type="button" aria-pressed="true">Classique</button>
-              <button id="carte-facile" type="button" aria-pressed="false">Facile</button>
+            <div class="toggle" role="group" aria-label="Scores affichés sur la carte">
+              <button id="map-classic" type="button" aria-pressed="true">Classique</button>
+              <button id="map-easy" type="button" aria-pressed="false">Facile</button>
             </div>
           </div>
-          <div id="avancement" class="avancement" aria-hidden="true">
-            <i data-niveau="haut"></i><i data-niveau="moyen"></i><i data-niveau="bas"></i>
+          <div id="progress-bar" class="progress-bar" aria-hidden="true">
+            <i data-level="high"></i><i data-level="medium"></i><i data-level="low"></i>
           </div>
-          <div class="progres-pied">
-            <p><b id="dessines">0</b> / 96 départements dessinés</p>
-            <button id="effacer" class="lien" type="button">Effacer</button>
+          <div class="progress-foot">
+            <p><b id="drawn-count">0</b> / 96 départements dessinés</p>
+            <button id="clear" class="link" type="button">Effacer</button>
           </div>
         </div>
-        <p id="chargement" role="status">Chargement des départements...</p>
+        <p id="loading" role="status">Chargement des départements...</p>
         <noscript><p>Ce jeu a besoin de JavaScript pour fonctionner.</p></noscript>
       </div>
     </section>
 
     <section id="duel" hidden>
-      <form id="formulaire-duel" class="formulaire">
-        <p class="progression">Duel</p>
-        <h2 id="duel-titre" tabindex="-1"></h2>
-        <p id="duel-texte" class="regle"></p>
-        <label for="pseudo">Votre pseudo</label>
-        <input id="pseudo" type="text" maxlength="12" required pattern=".*\S.*" title="Entrez un pseudo" autocomplete="nickname" autocapitalize="words" spellcheck="false" enterkeyhint="go">
-        <button id="duel-jouer" class="principal" type="submit"></button>
-        <button id="duel-annuler" class="lien" type="button">Retour à l'accueil</button>
+      <form id="duel-form" class="form">
+        <p class="eyebrow">Duel</p>
+        <h2 id="duel-title" tabindex="-1"></h2>
+        <p id="duel-text" class="rule"></p>
+        <label for="nickname">Votre pseudo</label>
+        <input id="nickname" type="text" maxlength="12" required pattern=".*\S.*" title="Entrez un pseudo" autocomplete="nickname" autocapitalize="words" spellcheck="false" enterkeyhint="go">
+        <button id="duel-play" class="primary" type="submit"></button>
+        <button id="duel-cancel" class="link" type="button">Retour à l'accueil</button>
       </form>
     </section>
 
-    <section id="manche" hidden>
-      <div class="infos">
-        <p id="progression" class="progression"></p>
-        <div class="titre">
-          <span id="numero" class="plaque"></span>
-          <h2 id="nom" tabindex="-1"></h2>
+    <section id="round" hidden>
+      <div class="info">
+        <p id="round-progress" class="eyebrow"></p>
+        <div class="heading">
+          <span id="number" class="plate"></span>
+          <h2 id="name" tabindex="-1"></h2>
         </div>
-        <p id="etat" role="status"></p>
-        <div id="resultat" class="resultat" aria-hidden="true" hidden>
+        <p id="status" role="status"></p>
+        <div id="result" class="result" aria-hidden="true" hidden>
           <p class="score"><span id="score">0</span><small>/ 100</small></p>
           <p id="verdict" class="verdict"></p>
-          <div class="piste"><div id="jauge" class="jauge"></div></div>
+          <div class="track"><div id="gauge" class="gauge"></div></div>
         </div>
-        <svg id="mini-carte" class="mini-carte" aria-hidden="true" hidden></svg>
+        <svg id="mini-map" class="mini-map" aria-hidden="true" hidden></svg>
       </div>
-      <div class="planche">
-        <canvas id="dessin" role="img" aria-label="Zone de dessin"></canvas>
-        <p id="compte" class="compte" aria-hidden="true" hidden></p>
-        <p id="legende" class="legende" hidden>
-          <span id="legende-trace" class="cle-trace">Votre tracé</span>
-          <span class="cle-modele">Vrai contour</span>
-          <span id="legende-adverse" class="cle-adverse" hidden></span>
+      <div class="sheet">
+        <canvas id="drawing" role="img" aria-label="Zone de dessin"></canvas>
+        <p id="countdown" class="countdown" aria-hidden="true" hidden></p>
+        <p id="legend" class="legend" hidden>
+          <span id="legend-trace" class="key-trace">Votre tracé</span>
+          <span class="key-model">Vrai contour</span>
+          <span id="legend-rival" class="key-rival" hidden></span>
         </p>
       </div>
       <div class="actions">
-        <button id="recommencer" class="secondaire" type="button">Recommencer</button>
-        <button id="valider" class="principal" type="button">Valider</button>
-        <button id="suivant" class="principal" type="button" hidden>Département suivant</button>
+        <button id="reset" class="secondary" type="button">Recommencer</button>
+        <button id="submit" class="primary" type="button">Valider</button>
+        <button id="next" class="primary" type="button" hidden>Département suivant</button>
       </div>
     </section>
 
-    <section id="trajet" hidden>
-      <div class="trajet-tete">
-        <p id="trajet-numero" class="progression"></p>
-        <h2 id="trajet-titre" tabindex="-1"></h2>
-        <p id="trajet-message" class="trajet-message" role="status"></p>
+    <section id="route" hidden>
+      <div class="route-head">
+        <p id="route-number" class="eyebrow"></p>
+        <h2 id="route-title" tabindex="-1"></h2>
+        <p id="route-message" class="route-message" role="status"></p>
       </div>
-      <div class="trajet-jeu">
-        <form id="trajet-formulaire" class="trajet-formulaire">
-          <input id="trajet-champ" type="text" maxlength="40" placeholder="Nom ou numéro" aria-label="Nom ou numéro d'un département" role="combobox" aria-expanded="false" aria-controls="trajet-propositions" aria-autocomplete="list" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" enterkeyhint="go">
-          <button id="trajet-valider" class="principal" type="submit">OK</button>
-          <ul id="trajet-propositions" class="propositions" role="listbox" aria-label="Propositions" hidden></ul>
+      <div class="route-play">
+        <form id="route-form" class="route-form">
+          <input id="route-field" type="text" maxlength="40" placeholder="Nom ou numéro" aria-label="Nom ou numéro d'un département" role="combobox" aria-expanded="false" aria-controls="route-suggestions" aria-autocomplete="list" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" enterkeyhint="go">
+          <button id="route-submit" class="primary" type="submit">OK</button>
+          <ul id="route-suggestions" class="suggestions" role="listbox" aria-label="Propositions" hidden></ul>
         </form>
-        <button id="trajet-suivant" class="principal" type="button" hidden>Trajet suivant</button>
-        <div id="trajet-fin" class="trajet-fin" hidden>
-          <p id="trajet-record" class="record"></p>
+        <button id="route-next" class="primary" type="button" hidden>Trajet suivant</button>
+        <div id="route-end" class="route-end" hidden>
+          <p id="route-record" class="record"></p>
           <div class="actions">
-            <button id="trajet-accueil" type="button">Accueil</button>
-            <button id="trajet-partager" type="button">Partager</button>
-            <button id="trajet-rejouer" class="principal" type="button">Rejouer</button>
+            <button id="route-home" type="button">Accueil</button>
+            <button id="route-share" type="button">Partager</button>
+            <button id="route-replay" class="primary" type="button">Rejouer</button>
           </div>
         </div>
       </div>
-      <svg id="trajet-carte" class="trajet-carte progression" role="img" aria-label="Carte du trajet"></svg>
-      <div class="trajet-pied">
-        <ul id="trajet-nommes" class="nommes" aria-label="Départements nommés"></ul>
-        <button id="trajet-aide" class="lien" type="button">Coup de pouce (2 essais)</button>
+      <svg id="route-map" class="route-map with-progress" role="img" aria-label="Carte du trajet"></svg>
+      <div class="route-foot">
+        <ul id="route-named" class="named" aria-label="Départements nommés"></ul>
+        <button id="route-hint" class="link" type="button">Coup de pouce (2 essais)</button>
       </div>
     </section>
 
-    <section id="fin" hidden>
-      <p id="mention" class="progression"></p>
-      <h2 id="titre-fin" tabindex="-1"></h2>
+    <section id="end" hidden>
+      <p id="caption" class="eyebrow"></p>
+      <h2 id="end-title" tabindex="-1"></h2>
       <ol id="score-duel" class="score-duel" hidden></ol>
-      <p id="bloc-total" class="total"><span id="total">0</span><small>/ 500</small></p>
+      <p id="total-block" class="total"><span id="total">0</span><small>/ 500</small></p>
       <p id="record" class="record"></p>
       <ol id="details" class="details"></ol>
       <div class="actions">
-        <button id="accueil-retour" class="secondaire" type="button">Accueil</button>
-        <button id="partager" type="button">Partager</button>
-        <button id="rejouer" class="principal" type="button">Rejouer</button>
+        <button id="back-home" class="secondary" type="button">Accueil</button>
+        <button id="share" type="button">Partager</button>
+        <button id="replay" class="primary" type="button">Rejouer</button>
       </div>
     </section>
   </main>

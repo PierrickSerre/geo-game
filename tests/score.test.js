@@ -1,48 +1,48 @@
-// À lancer depuis la racine du projet : node --test tests/
+// Run from the project root: node --test tests/
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { anneauPrincipal, projeter } from '../js/geo.js';
-import { comparer, convertirEnScore, reechantillonner } from '../js/score.js';
+import { mainRing, project } from '../js/geo.js';
+import { compare, toScore, resample } from '../js/score.js';
 
-const donnees = new URL('../data/departements.geojson', import.meta.url);
-const contours = JSON.parse(readFileSync(donnees)).features
-  .map(({ geometry }) => projeter(anneauPrincipal(geometry)));
-const cercle = Array.from({ length: 100 }, (_, i) => {
+const data = new URL('../data/departments.geojson', import.meta.url);
+const outlines = JSON.parse(readFileSync(data)).features
+  .map(({ geometry }) => project(mainRing(geometry)));
+const circle = Array.from({ length: 100 }, (_, i) => {
   const angle = (i / 100) * 2 * Math.PI;
   return [Math.cos(angle), Math.sin(angle)];
 });
 const rectangle = [[0, 0], [3, 0], [3, 1], [0, 1]];
 
-test('un contour identique vaut 100', () => {
-  for (const contour of contours) assert.equal(comparer(contour, contour).score, 100);
+test('an identical outline is worth 100', () => {
+  for (const outline of outlines) assert.equal(compare(outline, outline).score, 100);
 });
 
-test('la taille, la position, le sens et le point de départ ne comptent pas', () => {
-  for (const contour of contours) {
-    const autre = contour.map(([x, y]) => [x * 7 + 100, y * 7 - 50]).reverse();
-    const decale = [...autre.slice(10), ...autre.slice(0, 10)];
-    assert.ok(comparer(decale, contour).score >= 99);
+test('size, position, direction and starting point do not matter', () => {
+  for (const outline of outlines) {
+    const other = outline.map(([x, y]) => [x * 7 + 100, y * 7 - 50]).reverse();
+    const shifted = [...other.slice(10), ...other.slice(0, 10)];
+    assert.ok(compare(shifted, outline).score >= 99);
   }
 });
 
-test('la rotation compte', () => {
-  const tourne = rectangle.map(([x, y]) => [-y, x]);
-  assert.ok(comparer(tourne, rectangle).score < 20);
+test('rotation matters', () => {
+  const rotated = rectangle.map(([x, y]) => [-y, x]);
+  assert.ok(compare(rotated, rectangle).score < 20);
 });
 
-test('un cercle rapporte peu en moyenne', () => {
-  const total = contours.reduce((s, contour) => s + comparer(cercle, contour).score, 0);
-  assert.ok(total / contours.length < 45);
+test('a circle scores low on average', () => {
+  const total = outlines.reduce((s, outline) => s + compare(circle, outline).score, 0);
+  assert.ok(total / outlines.length < 45);
 });
 
-test('le score est borné entre 0 et 100', () => {
-  assert.equal(convertirEnScore(0), 100);
-  assert.equal(convertirEnScore(10), 0);
+test('the score stays between 0 and 100', () => {
+  assert.equal(toScore(0), 100);
+  assert.equal(toScore(10), 0);
 });
 
-test('le rééchantillonnage donne des points équidistants', () => {
-  const points = reechantillonner([[0, 0], [1, 0], [1, 1], [0, 1]], 8);
-  const attendus = [[0, 0], [0.5, 0], [1, 0], [1, 0.5], [1, 1], [0.5, 1], [0, 1], [0, 0.5]];
-  assert.deepEqual(points, attendus);
+test('resampling gives evenly spaced points', () => {
+  const points = resample([[0, 0], [1, 0], [1, 1], [0, 1]], 8);
+  const expected = [[0, 0], [0.5, 0], [1, 0], [1, 0.5], [1, 1], [0.5, 1], [0, 1], [0, 0.5]];
+  assert.deepEqual(points, expected);
 });

@@ -1,24 +1,24 @@
-// Petites animations, désactivées si le système demande de les réduire.
+// Small animations, skipped when the system asks for reduced motion.
 
-export const animationsReduites = () =>
+export const prefersReducedMotion = () =>
   window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-// Appelle surImage(avancement), de 0 à 1, pendant la durée donnée (en ms).
-// Renvoie une fonction qui interrompt l'animation.
-export function animer(duree, surImage) {
-  if (animationsReduites()) {
-    surImage(1);
+// Calls onFrame(progress), from 0 to 1, over the given duration (in ms). Returns a function that
+// stops the animation.
+export function animate(duration, onFrame) {
+  if (prefersReducedMotion()) {
+    onFrame(1);
     return () => {};
   }
-  let debut = null;
-  let image = requestAnimationFrame(function avancer(instant) {
-    debut ??= instant;
-    const avancement = Math.min(1, (instant - debut) / duree);
-    image = avancement < 1 ? requestAnimationFrame(avancer) : null;
-    surImage(avancement);
+  let start = null;
+  let frame = requestAnimationFrame(function step(time) {
+    start ??= time;
+    const progress = Math.min(1, (time - start) / duration);
+    frame = progress < 1 ? requestAnimationFrame(step) : null;
+    onFrame(progress);
   });
-  return () => cancelAnimationFrame(image);
+  return () => cancelAnimationFrame(frame);
 }
 
-// Départ rapide, arrivée douce.
-export const adoucir = (t) => 1 - (1 - t) ** 3;
+// Fast start, soft landing.
+export const easeOut = (t) => 1 - (1 - t) ** 3;
