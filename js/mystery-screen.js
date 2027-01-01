@@ -1,4 +1,6 @@
 // Mystery mode screen: map, department input and result.
+import { shake, slideIn } from './animation.js';
+import { celebrate } from './confetti.js';
 import { timeLeft } from './daily.js';
 import { createDepartmentField, focusFirst } from './department-field.js';
 import { drawRouteMap } from './map.js';
@@ -6,6 +8,9 @@ import { createMystery, DIRECTIONS, mysteriesText, mysteryText } from './mystery
 import { showRival } from './rival.js';
 import { isRanked } from './settings.js';
 import { share } from './share.js';
+import { playSound } from './sound.js';
+
+const AFTER_GUESS = 0.3; // in seconds: the sound of the result follows that of the last guess
 
 const $ = (id) => document.getElementById(id);
 const plural = (n, word) => `${n} ${word}${n > 1 ? 's' : ''}`;
@@ -28,7 +33,7 @@ export function createMysteryScreen(app) {
   const field = createDepartmentField($('mystery-form'), departments, {
     isNamed: (code) => game.guesses.some((guess) => guess.code === code),
     onPick: submit,
-    onUnknown: (message) => announce(message),
+    onUnknown: refuse,
   });
 
   // Starts the daily mystery, resumes it, or shows its result if it is finished.
@@ -72,6 +77,7 @@ export function createMysteryScreen(app) {
     $('mystery-next').textContent = duel ? duel.next : 'Mystère suivant';
     showRival(franceMap, $('mystery-rival'), names, null);
     $('mystery-title').textContent = 'Quel département ?';
+    slideIn($('mystery-title'));
     announce(settings.arrows
       ? 'Proposez un nom : vous aurez la distance et la direction.'
       : 'Proposez un nom : vous aurez la distance.');
@@ -85,6 +91,12 @@ export function createMysteryScreen(app) {
   function announce(text, state = '') {
     $('mystery-message').textContent = text;
     $('mystery-message').dataset.state = state;
+  }
+
+  function refuse(message) {
+    playSound('refused');
+    shake($('mystery-form'));
+    announce(message);
   }
 
   // "120 km ↗": the arrow is drawn, and read as a direction.
@@ -138,7 +150,7 @@ export function createMysteryScreen(app) {
     const guess = game.guess(code);
     field.clear();
     if (!guess) {
-      announce(`${names.get(code)} : déjà proposé.`);
+      refuse(`${names.get(code)} : déjà proposé.`);
       return;
     }
     if (number !== null) progress.saveMystery(number, code, { found: game.isFound(), lost: game.isLost() });
@@ -148,8 +160,24 @@ export function createMysteryScreen(app) {
     }
     place(guess);
     if (isOver()) finish();
+    playResult(guess);
     renderStatus();
     if (isOver()) ($('mystery-next').hidden ? $('mystery-title') : $('mystery-next')).focus({ preventScroll: true });
+  }
+
+  // Not in finish(), which also shows a daily mystery already played.
+  function playResult({ state }) {
+    if (game.isFound()) {
+      playSound(game.guesses.length === 1 ? 'perfect' : 'success');
+      if (number !== null) celebrate(departments); // once a day at most
+      return;
+    }
+    playSound(state);
+    if (!game.isLost()) return;
+    // Any first run would be a record: nothing to celebrate yet.
+    const celebrated = isRecord() && record > 0;
+    playSound(celebrated ? 'record' : 'fail', AFTER_GUESS);
+    if (celebrated) celebrate(departments);
   }
 
   // Shows the answer and the result.
@@ -187,11 +215,13 @@ export function createMysteryScreen(app) {
     showRival(franceMap, $('mystery-rival'), names, duel.rival);
   }
 
+  const isRecord = () => !duel && number === null && isRanked('mystery', settings) && completed > record;
+
   function renderRecord() {
     const ranked = isRanked('mystery', settings);
-    const beaten = ranked && completed > record;
+    const beaten = isRecord();
     let text = `${plural(completed, 'mystère')} d'affilée. Record : ${Math.max(record, completed)}`;
-    if (beaten) text = `Nouveau record : ${plural(completed, 'mystère')} d'affilée !`;
+    if (beaten) text = `${record > 0 ? 'Nouveau' : 'Premier'} record : ${plural(completed, 'mystère')} d'affilée !`;
     if (!ranked) text = `${plural(completed, 'mystère')} d'affilée, hors record.`;
     $('mystery-record').textContent = text;
     $('mystery-record').classList.toggle('new', beaten);

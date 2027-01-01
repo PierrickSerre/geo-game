@@ -1,4 +1,4 @@
-// Settings of the modes. Each one lists its [value, label] pairs; "base" is the value used for
+// Settings of the modes, and preferences. Each one lists its [value, label] pairs; "base" is the value used for
 // records, so that every record is earned under the same rules.
 
 const KEY = 'geografix.settings';
@@ -32,6 +32,12 @@ export const SETTINGS = {
   'duel-draw': { preview: SOLO.draw.preview, seconds: SOLO.draw.seconds },
   'duel-route': { ...SOLO.route, steps: { ...SOLO.route.steps, base: 4 } }, // only 3 routes to get going
   'duel-mystery': SOLO.mystery,
+  // Preferences, for the whole game
+  'app': {
+    sound: { label: 'Sons', options: [[1, 'Avec'], [0, 'Sans']] },
+    vibration: { label: 'Vibrations', options: [[1, 'Avec'], [0, 'Sans']] },
+    motion: { label: 'Animations', options: [[1, 'Avec'], [0, 'Réduites']] },
+  },
 };
 
 const defaultOf = ({ base, options }) => base ?? options[0][0];
