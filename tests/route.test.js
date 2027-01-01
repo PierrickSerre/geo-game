@@ -3,7 +3,7 @@ import { readFileSync } from 'node:fs';
 import test from 'node:test';
 import { mainRing } from '../js/geo.js';
 import {
-  shortestPath, search, createRun, routesText, findNeighbors, pickRoutes,
+  shortestPath, search, createRun, dailyRouteText, routesText, findNeighbors, pickRoutes,
 } from '../js/route.js';
 
 const geojson = JSON.parse(readFileSync(new URL('../data/departments.geojson', import.meta.url)));
@@ -152,4 +152,16 @@ test('the search accepts accents, hyphens, numbers and partial names', () => {
 test('the shared text agrees with the count', () => {
   assert.match(routesText(1, 'URL'), /1 trajet d'affilée/);
   assert.match(routesText(4, 'URL'), /4 trajets d'affilée.*\nURL$/);
+});
+
+test('the text of the daily route gives nothing away', () => {
+  const names = new Map(departments.map(({ code, name }) => [code, name]));
+  const text = (guesses) => {
+    const run = createRun(departments, { route: ['29', '35'], spare: 1 });
+    for (const code of guesses) run.guess(code);
+    return dailyRouteText(7, run, names, 'URL');
+  };
+  assert.equal(text(['56']), 'Geografix, trajet du jour n° 7\nFinistère → Ille-et-Vilaine\n🟩 parfait !\nURL');
+  assert.match(text(['13', '22']), /\n🟥🟩 1 en trop\n/);
+  assert.match(text(['13', '06']), /\n🟥🟥 perdu\n/);
 });

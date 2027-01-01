@@ -92,10 +92,10 @@ test('progress of the daily mystery', () => {
   const progress = createProgress(storage);
   progress.saveMystery(4, '29', {});
   progress.saveMystery(4, '2A', { found: true });
-  assert.deepEqual(progress.getMystery(4), { guesses: ['29', '2A'], streak: 1 });
+  assert.deepEqual(progress.getMystery(4), { guesses: ['29', '2A'], streak: 1, finished: true });
   progress.saveMystery(4, '75', {}); // finished: ignored
   assert.equal(progress.getMystery(4).guesses.length, 2);
-  assert.deepEqual(progress.getMystery(5), { guesses: [], streak: 1 });
+  assert.deepEqual(progress.getMystery(5), { guesses: [], streak: 1, finished: false });
   progress.saveMystery(5, '69', { found: true });
   assert.equal(progress.getMystery(5).streak, 2);
   assert.equal(progress.getMystery(7).streak, 0); // a day was missed

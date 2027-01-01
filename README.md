@@ -16,8 +16,9 @@ from one to another. The game itself is in French.
 - **Duel**: play 5 drawings, 3 routes or 3 mysteries, then send a link to a friend, who plays the same
   ones and sees what you did after each round. The best drawings win, or the fewest extra departments
   (route) or guesses (mystery). The settings chosen apply to both players.
-- **Route**: name the departments to cross to link two of them. Each completed route leads to a longer
-  one, and the tries you save carry over. Settings: distance, hidden borders, spare
+- **Route**: name the departments to cross to link two of them. One route a day for everyone, longer and
+  longer from Monday to Sunday. In free play, each completed route leads to a longer one, and the tries
+  you save carry over. Settings: distance, hidden borders, spare
   tries, time limit.
 - **Mystery**: find the hidden department. Each guess gives its distance and the direction to follow. One
   mystery a day for everyone, and as many random ones as you like. Settings: hidden borders, no
@@ -82,7 +83,7 @@ only runs over `https`, so that a local server always shows the files being edit
 | `js/drawing.js` | Drawing area |
 | `js/geo.js` | Loading and projection of the outlines |
 | `js/map.js` | Raised maps of France |
-| `js/daily.js` | Daily challenge: picks based on the date, text to share |
+| `js/daily.js` | Daily challenge and daily route: picks based on the date, text to share |
 | `js/duel.js` | Duel: everything is encoded in the link, without a server |
 | `js/route.js` | Route mode: neighbors, paths, tries and search by name |
 | `js/route-screen.js` | Route mode screen |

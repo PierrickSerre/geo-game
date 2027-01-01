@@ -126,17 +126,35 @@ export function createPages({ progress, settings, profile, duelStore }) {
     }));
   }
 
-  // Daily mystery, on the page of the mode.
-  function renderMystery() {
+  // Daily mystery and daily route: a line on the page of their mode, and one on the page of the day.
+  // Returns true if today's game is finished.
+  function renderDailyLine(mode) {
     const number = dailyNumber();
-    const { guesses, streak } = progress.getMystery(number);
-    const finished = progress.read().mystery.lastPlayed === number;
-    let status = streak > 0 ? `Série en cours : ${plural(streak, 'jour')}` : `${MYSTERY_TRIES} essais, le même pour tous`;
-    if (finished) status = `${streak > 0 ? `Trouvé en ${plural(guesses.length, 'essai')}` : 'Raté'}. Prochain dans ${timeLeft()}`;
-    else if (guesses.length > 0) status = `À reprendre : ${plural(MYSTERY_TRIES - guesses.length, 'essai')} sur ${MYSTERY_TRIES}`;
-    $('mystery-daily-number').textContent = `Mystère du jour n° ${number}`;
-    $('mystery-daily-status').textContent = status;
-    $('play-mystery-daily').textContent = finished ? 'Résultat' : guesses.length > 0 ? 'Reprendre' : 'Jouer';
+    const { guesses, streak, finished } = {
+      route: progress.getDailyRoute, mystery: progress.getMystery,
+    }[mode](number);
+    const { name, rule, left, won } = {
+      route: {
+        name: 'Trajet',
+        rule: 'Le même pour tous',
+        left: `${plural(guesses.length, 'département')} sur la carte`,
+        won: 'Relié',
+      },
+      mystery: {
+        name: 'Mystère',
+        rule: `${MYSTERY_TRIES} essais, le même pour tous`,
+        left: `${plural(MYSTERY_TRIES - guesses.length, 'essai')} sur ${MYSTERY_TRIES}`,
+        won: `Trouvé en ${plural(guesses.length, 'essai')}`,
+      },
+    }[mode];
+    let status = streak > 0 ? `Série en cours : ${plural(streak, 'jour')}` : rule;
+    if (finished) status = `${streak > 0 ? won : 'Raté'}. Prochain dans ${timeLeft()}`;
+    else if (guesses.length > 0) status = `À reprendre : ${left}`;
+    for (const line of document.querySelectorAll(`[data-daily="${mode}"]`)) {
+      line.querySelector('strong').textContent = `${name} du jour n° ${number}`;
+      line.querySelector('span').textContent = status;
+      line.querySelector('button').textContent = finished ? 'Résultat' : guesses.length > 0 ? 'Reprendre' : 'Jouer';
+    }
     return finished;
   }
 
@@ -144,13 +162,17 @@ export function createPages({ progress, settings, profile, duelStore }) {
 
   function renderBadges() {
     const { classic, easy, routes } = progress.read();
-    const records = { draw: Math.max(classic.record ?? 0, easy.record ?? 0), route: routes };
+    const records = { draw: Math.max(classic.record ?? 0, easy.record ?? 0), route: routes, mystery: 0 };
     for (const [mode, record] of Object.entries(records)) {
       $(`badge-${mode}`).hidden = record === 0;
       $(`badge-${mode}`).textContent = `Record ${record}`;
     }
-    $('badge-mystery').hidden = renderMystery(); // today's mystery is waiting
-    $('badge-mystery').textContent = 'Mystère du jour';
+    // Today's game is waiting.
+    for (const [mode, text] of [['route', 'Trajet du jour'], ['mystery', 'Mystère du jour']]) {
+      if (renderDailyLine(mode)) continue;
+      $(`badge-${mode}`).hidden = false;
+      $(`badge-${mode}`).textContent = text;
+    }
   }
 
   // --- Illustrations, drawn when the page is first shown: texts on a map are measured ---
@@ -209,12 +231,19 @@ export function createPages({ progress, settings, profile, duelStore }) {
       renderBadges();
     },
     draw: () => renderRecord('draw'),
-    route: () => renderRecord('route'),
+    route() {
+      renderDailyLine('route');
+      renderRecord('route');
+    },
     mystery() {
-      renderMystery();
+      renderDailyLine('mystery');
       renderRecord('mystery');
     },
-    daily: renderDaily,
+    daily() {
+      renderDaily();
+      renderDailyLine('route');
+      renderDailyLine('mystery');
+    },
     duel: renderDuel,
     profile: profilePage.render,
   };
@@ -233,7 +262,8 @@ export function createPages({ progress, settings, profile, duelStore }) {
     // Updates what depends on the time.
     refresh() {
       renderDaily();
-      renderMystery();
+      renderDailyLine('route');
+      renderDailyLine('mystery');
     },
     // The departments have arrived: games can start.
     load(list) {

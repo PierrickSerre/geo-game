@@ -125,6 +125,7 @@ export function createProfilePage({ progress, profile, duelStore }) {
     const data = progress.read();
     const number = dailyNumber();
     const { streak } = progress.getDaily(number);
+    const { streak: linked } = progress.getDailyRoute(number);
     const { streak: found } = progress.getMystery(number);
     const days = (count) => (count > 1 ? 'jours de suite' : 'jour');
     const records = [
@@ -133,6 +134,7 @@ export function createProfilePage({ progress, profile, duelStore }) {
       ['Trajet', data.routes || null, "d'affilée"],
       ['Mystère', data.mystery.record || null, "d'affilée"],
       ['Défi du jour', streak || null, days(streak)],
+      ['Trajet du jour', linked || null, days(linked)],
       ['Mystère du jour', found || null, days(found)],
     ];
     $('records').replaceChildren(...records.map(([name, value, unit]) => {

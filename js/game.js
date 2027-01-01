@@ -3,7 +3,7 @@ import { animate, easeOut, prefersReducedMotion, slideIn } from './animation.js'
 import { overlay, thumbnail } from './art.js';
 import { createClock } from './clock.js';
 import { celebrate, stopCelebration } from './confetti.js';
-import { dailyNumber, pickDaily, shareText, timeLeft } from './daily.js';
+import { dailyNumber, pickDaily, pickDailyRoute, shareText, timeLeft } from './daily.js';
 import { ask } from './dialog.js';
 import { createDrawingArea } from './drawing.js';
 import {
@@ -751,21 +751,26 @@ createPreferences(settings);
 offerInstall();
 
 // Buttons starting a game, after a demo if the mode is new to the player.
-function onPlay(id, mode, start) {
-  $(id).addEventListener('click', () => tutorial.before(mode, start));
+function onPlay(selector, mode, start) {
+  for (const button of document.querySelectorAll(selector)) {
+    button.addEventListener('click', () => tutorial.before(mode, start));
+  }
 }
-onPlay('home-daily-play', 'draw', openDaily);
-onPlay('daily-daily-play', 'draw', openDaily);
-onPlay('play-draw', 'draw', startDraw);
-onPlay('play-route', 'route', () => {
+onPlay('#home-daily-play, #daily-daily-play', 'draw', openDaily);
+onPlay('#play-draw', 'draw', startDraw);
+onPlay('[data-daily="route"] button', 'route', () => {
+  navigation.startGame('#/route/play');
+  routeScreen.startDaily(dailyNumber(), baseSettings('route'));
+});
+onPlay('#play-route', 'route', () => {
   navigation.startGame('#/route/play');
   routeScreen.startRun(settings.get('route'));
 });
-onPlay('play-mystery', 'mystery', () => {
+onPlay('#play-mystery', 'mystery', () => {
   navigation.startGame('#/mystery/play');
   mysteryScreen.startRun(settings.get('mystery'));
 });
-onPlay('play-mystery-daily', 'mystery', () => {
+onPlay('[data-daily="mystery"] button', 'mystery', () => {
   navigation.startGame('#/mystery/play');
   mysteryScreen.startDaily(dailyNumber(), baseSettings('mystery'));
 });
@@ -812,6 +817,7 @@ $('clear').addEventListener('click', async () => {
 function refresh() {
   if (document.hidden || departments.length === 0) return;
   pages.refresh();
+  if (!$('route').hidden) routeScreen.refresh();
   if (!$('mystery').hidden) mysteryScreen.refresh();
   if (!$('end').hidden && game.mode === 'daily') showStreak();
 }
@@ -828,9 +834,9 @@ try {
     departments,
     showScreen,
     url: gameUrl,
+    progress,
     profile,
-    getRecord: () => progress.read().routes,
-    saveRecord: progress.saveRoutes,
+    pick: (number) => pickDailyRoute(departments, number),
   });
   mysteryScreen = createMysteryScreen({
     departments,

@@ -2,6 +2,7 @@
 // a longer one; unused tries carry over.
 
 const HINT_COST = 2;
+const SQUARES = { good: '🟩', detour: '🟨', far: '🟥', hint: '🟦' };
 const MAX_STEPS = 8; // departments to cross: beyond, there are too few possible routes
 // Too small to be a visible start or end on the map.
 const INNER_PARIS = ['75', '92', '93', '94'];
@@ -207,4 +208,13 @@ export function search(departments, input) {
 export function routesText(completed, url) {
   const count = completed > 1 ? `${completed} trajets` : `${completed} trajet`;
   return `Geografix, mode trajet\n🧭 ${count} d'affilée à travers la France. Tu fais mieux ?\n${url}`;
+}
+
+// Result of the daily route: its ends, known to all, but not the departments named.
+export function dailyRouteText(number, run, names, url) {
+  const squares = run.named.map(({ state }) => SQUARES[state]).join('');
+  const excess = run.excess();
+  let score = excess === 0 ? 'parfait !' : `${excess} en trop`;
+  if (run.lost) score = 'perdu';
+  return `Geografix, trajet du jour n° ${number}\n${names.get(run.start)} → ${names.get(run.end)}\n${squares} ${score}\n${url}`;
 }

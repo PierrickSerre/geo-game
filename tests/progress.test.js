@@ -148,3 +148,26 @@ test('knows which modes were already played', () => {
   progress.saveMystery(12, '29', { found: false, lost: false });
   assert.deepEqual(played(), [true, true, true]);
 });
+
+test('the daily route resumes, and its streak stops when it is lost', () => {
+  const storage = fakeStorage();
+  const progress = createProgress(storage);
+  const play = (number, end) => progress.saveDailyRoute(number, { code: '49', hint: false }, end);
+  const going = { found: false, lost: false };
+  const linked = { found: true, lost: false };
+  play(1, going);
+  assert.deepEqual(createProgress(storage).getDailyRoute(1), {
+    guesses: [{ code: '49', hint: false }], streak: 0, finished: false,
+  });
+  play(1, linked);
+  play(1, linked); // already finished: ignored
+  assert.equal(progress.getDailyRoute(1).guesses.length, 2);
+  play(2, linked);
+  assert.deepEqual([progress.getDailyRoute(2).streak, progress.getDailyRoute(3).streak], [2, 2]);
+  assert.equal(progress.getDailyRoute(4).streak, 0); // a day was missed
+  play(3, { found: false, lost: true });
+  assert.deepEqual([progress.getDailyRoute(3).streak, progress.getDailyRoute(3).finished], [0, true]);
+  assert.equal(progress.getMystery(3).finished, false);
+  const damaged = createProgress(fakeStorage('{"dailyRoute":{"number":1,"guesses":["49"]}}'));
+  assert.deepEqual(damaged.getDailyRoute(1).guesses, []);
+});
