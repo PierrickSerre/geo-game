@@ -2,7 +2,7 @@
 // "#duel=..." a duel. The back button of the browser therefore goes back to the previous page, or
 // leaves the game.
 
-export const PAGES = ['home', 'draw', 'route', 'mystery', 'daily', 'duel', 'map'];
+export const PAGES = ['home', 'draw', 'route', 'mystery', 'daily', 'duel', 'profile'];
 
 export const pageHash = (page) => (page === 'home' ? '#/' : `#/${page}`);
 
@@ -11,7 +11,8 @@ export function readHash(hash) {
   const parameters = new URLSearchParams(hash.slice(1));
   const duel = parameters.get('duel');
   if (duel !== null) return { duel, playing: parameters.has('play') };
-  const [, page, play] = hash.split('/');
+  const [, name, play] = hash.split('/');
+  const page = name === 'map' ? 'profile' : name; // former address
   return { page: PAGES.includes(page) ? page : 'home', playing: play === 'play' };
 }
 

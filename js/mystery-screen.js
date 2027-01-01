@@ -5,17 +5,20 @@ import { timeLeft } from './daily.js';
 import { createDepartmentField, focusFirst } from './department-field.js';
 import { drawRouteMap } from './map.js';
 import { createMystery, DIRECTIONS, mysteriesText, mysteryText } from './mystery.js';
+import { XP } from './profile.js';
+import { showEarned } from './reward.js';
 import { showRival } from './rival.js';
 import { isRanked } from './settings.js';
 import { share } from './share.js';
 import { playSound } from './sound.js';
 
 const AFTER_GUESS = 0.3; // in seconds: the sound of the result follows that of the last guess
+const QUICK_TRIES = 3;   // or fewer: counts for a badge (see profile.js)
 
 const $ = (id) => document.getElementById(id);
 const plural = (n, word) => `${n} ${word}${n > 1 ? 's' : ''}`;
 
-// app: { departments, showScreen, url, progress, pick }, pick(number) giving the daily mystery.
+// app: { departments, showScreen, url, progress, profile, pick }, pick(number) giving the daily mystery.
 export function createMysteryScreen(app) {
   const { departments, progress } = app;
   const names = new Map(departments.map(({ code, name }) => [code, name]));
@@ -39,6 +42,7 @@ export function createMysteryScreen(app) {
   // Starts the daily mystery, resumes it, or shows its result if it is finished.
   function startDaily(dailyNumber, dailySettings) {
     duel = null;
+    app.profile.begin();
     number = dailyNumber;
     settings = dailySettings;
     show(app.pick(number), progress.getMystery(number).guesses);
@@ -53,6 +57,7 @@ export function createMysteryScreen(app) {
 
   function startRun(newSettings) {
     duel = null;
+    app.profile.begin();
     number = null;
     settings = newSettings;
     completed = 0;
@@ -158,6 +163,10 @@ export function createMysteryScreen(app) {
       completed += 1;
       if (isRanked('mystery', settings)) progress.saveMysteries(completed);
     }
+    if (game.isFound()) {
+      const quick = game.guesses.length <= QUICK_TRIES;
+      app.profile.add(XP.mystery(game.left()) + (number === null ? 0 : XP.dailyMystery), { quickMysteries: quick ? 1 : 0 });
+    }
     place(guess);
     if (isOver()) finish();
     playResult(guess);
@@ -204,6 +213,7 @@ export function createMysteryScreen(app) {
     $('mystery-home').textContent = number === null ? 'Réglages' : 'Mode mystère';
     if (number === null) renderRecord();
     else renderStreak();
+    showEarned($('mystery-earned'), app.profile.earned());
   }
 
   // Score of the mystery, and what the opponent did on it.

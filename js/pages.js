@@ -1,9 +1,11 @@
-// Pages of the platform: home, one page per mode and the player's map. Games have their own screens.
+// Pages of the platform: home and one page per mode. The profile has its own file, and games their own
+// screens.
 import { overlay, sketch, thumbnail } from './art.js';
 import { dailyNumber, pickDaily, timeLeft } from './daily.js';
 import { DUEL_MODES } from './duel.js';
 import { drawMap, drawRouteMap } from './map.js';
-import { MODES, MYSTERY_TRIES } from './progress.js';
+import { createProfilePage } from './profile-page.js';
+import { MYSTERY_TRIES } from './progress.js';
 import { findNeighbors, shortestPath } from './route.js';
 import { compare, level } from './score.js';
 import { isRanked } from './settings.js';
@@ -23,10 +25,9 @@ function fillBoth(element, [long, short]) {
   element.replaceChildren(make('span', long, { class: 'long' }), make('span', short, { class: 'short' }));
 }
 
-export function createPages({ progress, settings }) {
+export function createPages({ progress, settings, profile, duelStore }) {
+  const profilePage = createProfilePage({ progress, profile, duelStore });
   let departments = []; // empty while loading
-  let mapMode = null;   // mode whose scores are shown on the player's map
-  let playerMap = null;
   const illustrated = new Set(); // illustrations already drawn
 
   // --- Duel ---
@@ -139,7 +140,7 @@ export function createPages({ progress, settings }) {
     return finished;
   }
 
-  // --- Home and player's map ---
+  // --- Home ---
 
   function renderBadges() {
     const { classic, easy, routes } = progress.read();
@@ -150,37 +151,6 @@ export function createPages({ progress, settings }) {
     }
     $('badge-mystery').hidden = renderMystery(); // today's mystery is waiting
     $('badge-mystery').textContent = 'Mystère du jour';
-  }
-
-  function renderMap(mode = null) {
-    const data = progress.read();
-    mapMode = mode ?? data.lastMode;
-    for (const m of MODES) $(`map-${m}`).setAttribute('aria-pressed', m === mapMode);
-    const { scores } = data[mapMode];
-    const levels = Object.values(scores).map(level);
-    $('drawn-count').textContent = levels.length;
-    for (const segment of $('progress-bar').children) {
-      const count = levels.filter((n) => n === segment.dataset.level).length;
-      segment.style.width = `${(100 * count) / (departments.length || 96)}%`;
-    }
-    const { number, streak } = dailyState();
-    const { streak: found } = progress.getMystery(number);
-    const records = [
-      ['Dessin, sans aperçu', data.classic.record, '/ 500'],
-      ['Dessin, avec aperçu', data.easy.record, '/ 500'],
-      ['Trajet', data.routes || null, "d'affilée"],
-      ['Mystère', data.mystery.record || null, "d'affilée"],
-      ['Défi du jour', streak || null, streak > 1 ? 'jours de suite' : 'jour'],
-      ['Mystère du jour', found || null, found > 1 ? 'jours de suite' : 'jour'],
-    ];
-    $('records').replaceChildren(...records.map(([name, value, unit]) => {
-      const row = make('li', name);
-      const figure = make('span');
-      figure.append(make('b', value ?? '-'), value === null ? '' : ` ${unit}`);
-      row.append(figure);
-      return row;
-    }));
-    playerMap?.colorize(scores, true);
   }
 
   // --- Illustrations, drawn when the page is first shown: texts on a map are measured ---
@@ -223,7 +193,7 @@ export function createPages({ progress, settings }) {
     'duel-mystery': () => drawSampleMystery($('art-duel-mystery')),
     route: () => drawSampleRoute($('art-route')),
     mystery: () => drawSampleMystery($('art-mystery')),
-    map: () => { playerMap = drawMap($('map'), departments); },
+    profile: profilePage.draw,
   };
 
   // name: a page, or a mode of the duel page.
@@ -246,17 +216,19 @@ export function createPages({ progress, settings }) {
     },
     daily: renderDaily,
     duel: renderDuel,
-    map: () => renderMap(),
+    profile: profilePage.render,
   };
 
   for (const mode of SOLO_MODES) buildSettings($(`settings-${mode}`), settings, mode, () => renderRecord(mode));
-  for (const mode of MODES) $(`map-${mode}`).addEventListener('click', () => renderMap(mode));
 
   return {
+    medal: profilePage.medal,
+    renderLevel: profilePage.renderLevel,
     // Updates a page already on screen. received: for the duel page.
     render(page, received = null) {
       illustrate(page);
       renderers[page](received);
+      profilePage.renderLevel();
     },
     // Updates what depends on the time.
     refresh() {
@@ -266,6 +238,7 @@ export function createPages({ progress, settings }) {
     // The departments have arrived: games can start.
     load(list) {
       departments = list;
+      profilePage.load(list);
       for (const button of document.querySelectorAll('[data-play]')) button.disabled = false;
     },
   };
