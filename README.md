@@ -33,6 +33,16 @@ Tests (Node 22 ou plus récent) :
 node --test tests/
 ```
 
+## Mettre en ligne
+
+GitHub Pages publie la branche `main`. Avant chaque mise en ligne, augmentez le
+numéro de version dans `index.html`, pour que les navigateurs ne gardent pas
+d'anciens fichiers en cache :
+
+```bash
+perl -pi -e 's/\?v=(\d+)/"?v=".($1+1)/ge' index.html
+```
+
 ## Organisation du code
 
 | Fichier | Rôle |

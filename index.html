@@ -9,8 +9,31 @@
   <link rel="icon" type="image/svg+xml" href="icone.svg">
   <link rel="preload" href="polices/rubik.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="preload" href="polices/rubik-italique.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="stylesheet" href="style.css">
-  <script type="module" src="js/jeu.js"></script>
+  <!-- À chaque mise en ligne, augmenter partout le numéro ?v= ci-dessous : les
+       navigateurs rechargent alors tous les fichiers ensemble, au lieu de
+       mélanger d'anciennes versions en cache avec les nouvelles. -->
+  <link rel="stylesheet" href="style.css?v=2">
+  <script type="importmap">
+    {
+      "imports": {
+        "./js/animation.js": "./js/animation.js?v=2",
+        "./js/carte.js": "./js/carte.js?v=2",
+        "./js/dessin.js": "./js/dessin.js?v=2",
+        "./js/geo.js": "./js/geo.js?v=2",
+        "./js/score.js": "./js/score.js?v=2"
+      }
+    }
+  </script>
+  <script>
+    // Si le jeu ne démarre pas, le dire au lieu de rester sur « Chargement ».
+    window.addEventListener('error', (e) => {
+      const message = document.getElementById('chargement');
+      if (message && message.textContent) {
+        message.textContent = `Le jeu n'a pas pu démarrer. Rechargez la page. (${e.message || 'fichier introuvable'})`;
+      }
+    }, true);
+  </script>
+  <script type="module" src="js/jeu.js?v=2"></script>
 </head>
 <body data-ecran="accueil">
   <header class="barre">

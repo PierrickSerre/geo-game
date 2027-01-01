@@ -136,7 +136,7 @@ button:active:not(:disabled) {
 }
 
 button:disabled {
-  filter: saturate(0.3) brightness(0.72);
+  opacity: 0.6;
   cursor: default;
 }
 
@@ -609,6 +609,7 @@ footer {
 }
 
 .actions {
+  position: relative; /* au-dessus de l'ombre de la planche */
   display: flex;
   justify-content: center;
   gap: 0.75rem;
