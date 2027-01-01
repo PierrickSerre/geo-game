@@ -128,6 +128,8 @@ export function creerZoneDessin(canvas, surChangement = () => {}) {
 
   new ResizeObserver(ajusterTaille).observe(canvas);
   window.addEventListener('resize', ajusterTaille); // changement de densité d'écran
+  // Passage du mode clair au mode sombre : les couleurs du trait changent.
+  window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', dessiner);
   ajusterTaille();
 
   return {

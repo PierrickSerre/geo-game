@@ -1,24 +1,59 @@
+/* Carnet de cartographe : papier quadrillé, encre bleue, rouge brique. */
+
+@font-face {
+  font-family: Alegreya;
+  src: url("polices/alegreya.woff2") format("woff2");
+  font-weight: 400 900;
+  font-display: swap;
+}
+
 :root {
-  --fond: #f6f4ee;
-  --texte: #22303c;
-  --texte-discret: #5a6772;
-  --accent: #1f5f8b;
-  --papier: #ffffff;
-  --bordure: #c9c5b8;
-  --trace: #1f5f8b;
-  --trace-fond: rgb(31 95 139 / 15%);
-  --modele: #b5532a;
-  --modele-fond: rgb(181 83 42 / 15%);
+  color-scheme: light dark;
+  --fond: #e9eee9;
+  --papier: #fbfcf8;
+  --quadrillage: #d5e2e6;
+  --bordure: #93a5ab;
+  --texte: #182b3a;
+  --texte-discret: #4c606c;
+  --accent: #1b4f7a;
+  --sur-accent: #ffffff;
+  --trace: #1b4f7a;
+  --trace-fond: rgb(27 79 122 / 14%);
+  --modele: #b03f27;
+  --modele-fond: rgb(176 63 39 / 14%);
+  --titres: Alegreya, Georgia, serif;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --fond: #13202b;
+    --papier: #1a2b38;
+    --quadrillage: #274050;
+    --bordure: #5b7584;
+    --texte: #e8eeea;
+    --texte-discret: #a9bac2;
+    --accent: #8ec5ec;
+    --sur-accent: #10202c;
+    --trace: #8ec5ec;
+    --trace-fond: rgb(142 197 236 / 16%);
+    --modele: #f3937a;
+    --modele-fond: rgb(243 147 122 / 16%);
+  }
 }
 
 * {
   box-sizing: border-box;
 }
 
+[hidden] {
+  display: none !important;
+}
+
 body {
   display: flex;
   flex-direction: column;
   min-height: 100vh;
+  min-height: 100dvh;
   max-width: 40rem;
   margin: 0 auto;
   padding: 1rem;
@@ -28,14 +63,22 @@ body {
   line-height: 1.5;
 }
 
-[hidden] {
-  display: none !important;
-}
-
 h1,
 h2 {
   margin: 0;
-  line-height: 1.2;
+  font-family: var(--titres);
+  font-weight: 800;
+  font-variant-numeric: lining-nums;
+  line-height: 1.15;
+  text-wrap: balance;
+}
+
+h1 {
+  font-size: 2.5rem;
+}
+
+h2 {
+  font-size: 1.75rem;
 }
 
 header p {
@@ -44,7 +87,7 @@ header p {
 
 main {
   flex: 1;
-  padding: 1.5rem 0;
+  padding: 1rem 0 1.5rem;
 }
 
 footer {
@@ -52,12 +95,12 @@ footer {
   font-size: 0.85rem;
 }
 
-a {
-  color: var(--accent);
+footer p {
+  margin: 0;
 }
 
-#etat {
-  margin: 0 0 0.75rem;
+a {
+  color: var(--accent);
 }
 
 .discret {
@@ -65,39 +108,224 @@ a {
   color: var(--texte-discret);
 }
 
-.option {
-  display: flex;
-  align-items: center;
-  gap: 0.6rem;
+/* Boutons */
+
+button {
   min-height: 2.75rem;
+  padding: 0 1.25rem;
+  border: 2px solid var(--accent);
+  border-radius: 0.3rem;
+  background: var(--accent);
+  color: var(--sur-accent);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+  touch-action: manipulation; /* pas de zoom au double appui */
+}
+
+button:hover:not(:disabled) {
+  filter: brightness(1.12);
+}
+
+button:active:not(:disabled) {
+  transform: translateY(1px);
+}
+
+button:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+
+.secondaire {
+  background: transparent;
+  color: var(--accent);
+}
+
+.grand {
+  width: 100%;
+  min-height: 3.25rem;
+  font-size: 1.15rem;
+}
+
+:focus-visible {
+  outline: 3px solid var(--modele);
+  outline-offset: 2px;
+}
+
+/* Titres qui reçoivent le focus par le code, sans être interactifs. */
+[tabindex="-1"]:focus {
+  outline: none;
+}
+
+.actions {
+  display: flex;
+  justify-content: center;
+  gap: 0.75rem;
+  margin-top: 1rem;
+}
+
+/* Carte de France */
+
+.carte {
+  display: block;
+  aspect-ratio: 1095 / 1050;
+  border: 1px solid var(--bordure);
+  background: var(--papier);
+}
+
+.carte path {
+  fill: none;
+  vector-effect: non-scaling-stroke;
+}
+
+.quadrillage path {
+  stroke: var(--quadrillage);
+}
+
+.quadrillage text {
+  fill: var(--texte-discret);
+  font-family: var(--titres);
+  font-size: 22px;
+}
+
+.carte .departements path {
+  fill: var(--trace-fond);
+  stroke: var(--trace);
+  stroke-width: 1;
+  stroke-linejoin: round;
+}
+
+/* Accueil */
+
+.carte {
+  height: 24vh;
+  height: 24dvh;
+  min-height: 7rem;
+  max-width: 100%;
+  margin: 0 auto;
+}
+
+.presentation p {
+  margin: 0.75rem 0;
+}
+
+.modes {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.75rem;
+  margin: 0 0 1rem;
+  padding: 0;
+  border: 0;
+}
+
+.modes legend {
+  padding: 0 0 0.4rem;
+  font-weight: 600;
+}
+
+.mode {
+  display: flex;
+  gap: 0.6rem;
+  padding: 0.7rem;
+  border: 1px solid var(--bordure);
+  border-radius: 0.3rem;
+  background: var(--papier);
+  font-size: 0.9rem;
+  line-height: 1.35;
   cursor: pointer;
 }
 
-.option input {
+.mode:has(:checked) {
+  border-color: var(--accent);
+  box-shadow: inset 0 0 0 1px var(--accent);
+}
+
+.mode:has(:focus-visible) {
+  outline: 3px solid var(--modele);
+  outline-offset: 2px;
+}
+
+.mode input {
   flex: none;
-  width: 1.25rem;
-  height: 1.25rem;
+  width: 1.1rem;
+  height: 1.1rem;
+  margin: 0.05rem 0 0;
   accent-color: var(--accent);
+  outline: none;
 }
 
-.total {
-  margin: 0.5rem 0 0;
-  font-size: 2.5rem;
-  font-weight: 700;
-  line-height: 1.2;
+.mode strong {
+  display: block;
+  font-size: 1rem;
 }
 
-.details {
-  padding: 0;
-  list-style: none;
+/* Écran large : texte à gauche, carte à droite sur toute la hauteur. */
+@media (min-width: 40rem) {
+  [data-ecran="accueil"] {
+    display: grid;
+    grid-template-columns: minmax(18rem, 1fr) auto;
+    grid-template-rows: 1fr auto 1fr;
+    column-gap: 3rem;
+    max-width: 72rem;
+    padding: 1rem 2rem;
+  }
+
+  /* Les éléments de la section se placent directement dans cette grille. */
+  [data-ecran="accueil"] main,
+  [data-ecran="accueil"] #accueil {
+    display: contents;
+  }
+
+  [data-ecran="accueil"] header {
+    align-self: end;
+  }
+
+  [data-ecran="accueil"] h1 {
+    font-size: clamp(2.5rem, 6vw, 4.5rem);
+  }
+
+  [data-ecran="accueil"] footer {
+    align-self: end;
+  }
+
+  .carte {
+    grid-column: 2;
+    grid-row: 1 / -1;
+    align-self: center;
+    width: min(52vw, 38rem, (100vh - 2rem) * 1.043);
+    height: auto;
+  }
 }
 
-.details li {
-  display: flex;
-  justify-content: space-between;
-  gap: 1rem;
-  padding: 0.6rem 0;
-  border-bottom: 1px solid var(--bordure);
+@media (min-width: 40rem) and (max-height: 500px) {
+  .carte {
+    align-self: start;
+  }
+}
+
+@media (max-width: 40rem) {
+  .quadrillage text {
+    display: none; /* illisible à cette taille */
+  }
+}
+
+/* Manche : l'en-tête laisse la place au dessin. */
+
+[data-ecran="manche"] header p {
+  display: none;
+}
+
+[data-ecran="manche"] h1 {
+  color: var(--texte-discret);
+  font-size: 1.1rem;
+}
+
+[data-ecran="manche"] main {
+  padding-top: 0.5rem;
+}
+
+#etat {
+  margin: 0 0 0.75rem;
 }
 
 #dessin {
@@ -107,8 +335,11 @@ a {
   width: min(100%, max(12rem, 100dvh - 16rem));
   aspect-ratio: 1;
   margin: 0 auto;
-  border-radius: 0.5rem;
-  background: var(--papier);
+  /* Papier quadrillé : dix carreaux par côté. */
+  background:
+    linear-gradient(var(--quadrillage) 1px, transparent 1px) 0 -1px / 100% 10%,
+    linear-gradient(90deg, var(--quadrillage) 1px, transparent 1px) -1px 0 / 10% 100%,
+    var(--papier);
   /* Ombre plutôt que bordure, pour ne pas décaler les coordonnées du pointeur. */
   box-shadow: 0 0 0 1px var(--bordure);
   cursor: crosshair;
@@ -117,13 +348,6 @@ a {
   user-select: none;
   -webkit-user-select: none;
   -webkit-touch-callout: none;
-}
-
-.actions {
-  display: flex;
-  justify-content: center;
-  gap: 0.75rem;
-  margin-top: 1rem;
 }
 
 .legende {
@@ -147,64 +371,17 @@ a {
   background: var(--modele);
 }
 
-button {
-  min-height: 2.75rem;
-  padding: 0 1.25rem;
-  border: 0;
-  border-radius: 0.5rem;
-  background: var(--accent);
-  color: #fff;
-  font: inherit;
-  cursor: pointer;
-  touch-action: manipulation; /* pas de zoom au double appui */
-}
-
-:focus-visible {
-  outline: 3px solid var(--modele);
-  outline-offset: 2px;
-}
-
-/* Titres qui reçoivent le focus par le code, sans être interactifs. */
-[tabindex="-1"]:focus {
-  outline: none;
-}
-
-.secondaire {
-  background: var(--papier);
-  color: var(--accent);
-  box-shadow: inset 0 0 0 1px var(--accent);
-}
-
-button:disabled {
-  opacity: 0.45;
-  cursor: default;
-}
-
-/* Pendant une manche, l'en-tête laisse la place au dessin. */
-.en-jeu header p {
-  display: none;
-}
-
-.en-jeu h1 {
-  color: var(--texte-discret);
-  font-size: 1rem;
-}
-
-.en-jeu main {
-  padding: 0.5rem 0 1.5rem;
-}
-
 /* Téléphone en paysage : dessin à gauche, texte et boutons à droite. */
 @media (orientation: landscape) and (max-height: 500px) {
-  .en-jeu {
+  [data-ecran="manche"] {
     max-width: none;
   }
 
-  .en-jeu header {
+  [data-ecran="manche"] header {
     display: none;
   }
 
-  .en-jeu main {
+  [data-ecran="manche"] main {
     padding-top: 0;
   }
 
@@ -231,4 +408,28 @@ button:disabled {
     flex-wrap: wrap;
     justify-content: flex-start;
   }
+}
+
+/* Fin de partie */
+
+.total {
+  margin: 0.5rem 0 0;
+  font-family: var(--titres);
+  font-size: 3.5rem;
+  font-weight: 800;
+  font-variant-numeric: lining-nums;
+  line-height: 1.1;
+}
+
+.details {
+  padding: 0;
+  list-style: none;
+}
+
+.details li {
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 0.6rem 0;
+  border-bottom: 1px solid var(--bordure);
 }

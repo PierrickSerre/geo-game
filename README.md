@@ -40,6 +40,7 @@ node --test tests/score.test.js
 | `js/jeu.js` | Déroulé de la partie et interface |
 | `js/dessin.js` | Zone de dessin |
 | `js/geo.js` | Chargement et projection des contours |
+| `js/carte.js` | Carte de France |
 | `js/score.js` | Calcul du score |
 | `data/departements.geojson` | Contours des départements |
 
@@ -58,3 +59,6 @@ Pour les départements en plusieurs morceaux, seul le plus grand est gardé : le
 Contours : IGN, Admin Express, édition 2018, simplifiés par le projet
 [france-geojson](https://github.com/gregoiredavid/france-geojson) et diffusés
 sous [Licence Ouverte](https://www.etalab.gouv.fr/licence-ouverte-open-licence/).
+
+Police des titres : [Alegreya](https://github.com/huertatipografica/Alegreya),
+sous licence SIL Open Font License (texte dans `polices/`).

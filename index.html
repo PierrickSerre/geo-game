@@ -5,12 +5,14 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Géo-dessin : les départements de mémoire</title>
   <meta name="description" content="Dessinez de mémoire le contour des départements français.">
-  <meta name="theme-color" content="#f6f4ee">
+  <meta name="theme-color" media="(prefers-color-scheme: light)" content="#e9eee9">
+  <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#13202b">
+  <link rel="preload" href="polices/alegreya.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="icon" type="image/svg+xml" href="icone.svg">
   <link rel="stylesheet" href="style.css">
   <script type="module" src="js/jeu.js"></script>
 </head>
-<body>
+<body data-ecran="accueil">
   <header>
     <h1>Géo-dessin</h1>
     <p>Dessinez de mémoire le contour des départements français.</p>
@@ -18,22 +20,27 @@
 
   <main>
     <section id="accueil">
-      <p>
-        Cinq départements tirés au hasard, à dessiner chacun d'un seul trait.
-        Seule la forme est notée, sur 100 : ni la taille ni la position ne
-        comptent, mais gardez le nord en haut.
-      </p>
-      <p>
-        <label class="option">
-          <input id="mode-facile" type="checkbox">
-          Mode facile : voir la silhouette 3 secondes avant de dessiner
-        </label>
-      </p>
-      <div class="actions">
-        <button id="commencer" type="button" disabled>Commencer</button>
+      <svg id="carte" class="carte" viewBox="0 0 1095 1050" role="img" aria-label="Carte des départements de France métropolitaine"></svg>
+      <div class="presentation">
+        <p>
+          Cinq départements, chacun d'un seul trait. Seule la forme est
+          notée, ni la taille ni la position. Gardez le nord en haut !
+        </p>
+        <fieldset class="modes">
+          <legend>Mode de jeu</legend>
+          <label class="mode">
+            <input type="radio" name="mode" checked>
+            <span><strong>Normal</strong> De mémoire, sans aide</span>
+          </label>
+          <label class="mode">
+            <input id="mode-facile" type="radio" name="mode">
+            <span><strong>Facile</strong> Silhouette visible 3 secondes</span>
+          </label>
+        </fieldset>
+        <button id="commencer" class="grand" type="button" disabled>Commencer</button>
+        <p id="chargement" class="discret" role="status">Chargement des départements...</p>
+        <noscript><p>Ce jeu a besoin de JavaScript pour fonctionner.</p></noscript>
       </div>
-      <p id="chargement" role="status">Chargement des départements...</p>
-      <noscript><p>Ce jeu a besoin de JavaScript pour fonctionner.</p></noscript>
     </section>
 
     <section id="manche" hidden>

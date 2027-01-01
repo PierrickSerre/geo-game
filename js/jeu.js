@@ -1,4 +1,5 @@
 // Point d'entrée : déroulé d'une partie (accueil, manches, résultat final).
+import { dessinerCarte } from './carte.js';
 import { creerZoneDessin } from './dessin.js';
 import { cadrer, chargerDepartements } from './geo.js';
 import { comparer } from './score.js';
@@ -27,7 +28,7 @@ const zone = creerZoneDessin($('dessin'), (etat) => {
 
 function afficherEcran(ecran) {
   for (const e of ecrans) e.hidden = e !== ecran;
-  document.body.classList.toggle('en-jeu', ecran === $('manche')); // en-tête réduit
+  document.body.dataset.ecran = ecran.id; // la mise en page en dépend
   window.scrollTo(0, 0);
 }
 
@@ -129,6 +130,7 @@ $('rejouer').addEventListener('click', () => {
 
 try {
   departements = await chargerDepartements();
+  dessinerCarte($('carte'), departements);
   $('commencer').disabled = false;
   $('chargement').textContent = '';
 } catch (erreur) {

@@ -4,17 +4,17 @@
 // Adresse relative à ce module : fonctionne aussi dans un sous-dossier.
 const URL_DONNEES = new URL('../data/departements.geojson', import.meta.url);
 
-// Renvoie [{ code, nom, contour }, ...], trié par code.
+// Renvoie [{ code, nom, anneau, contour }, ...], trié par code :
+// anneau en [longitude, latitude], contour projeté pour être dessiné et noté.
 export async function chargerDepartements() {
   const reponse = await fetch(URL_DONNEES);
   if (!reponse.ok) throw new Error(`Données inaccessibles (HTTP ${reponse.status})`);
   const geojson = await reponse.json();
   return geojson.features
-    .map(({ properties, geometry }) => ({
-      code: properties.code,
-      nom: properties.nom,
-      contour: projeter(anneauPrincipal(geometry)),
-    }))
+    .map(({ properties, geometry }) => {
+      const anneau = anneauPrincipal(geometry);
+      return { code: properties.code, nom: properties.nom, anneau, contour: projeter(anneau) };
+    })
     .sort((a, b) => (a.code < b.code ? -1 : 1));
 }
 
@@ -40,11 +40,16 @@ function aire(anneau) {
 }
 
 // Projection locale : les longitudes sont resserrées selon la latitude
-// moyenne, et y est inversé car il descend à l'écran.
-export function projeter(anneau) {
+// (celle du milieu du contour par défaut), et y est inversé car il
+// descend à l'écran.
+export function projeter(anneau, latitude = latitudeMoyenne(anneau)) {
+  const facteur = Math.cos((latitude * Math.PI) / 180);
+  return anneau.map(([lon, lat]) => [lon * facteur, -lat]);
+}
+
+function latitudeMoyenne(anneau) {
   const { minY, maxY } = limites(anneau);
-  const facteur = Math.cos((((minY + maxY) / 2) * Math.PI) / 180);
-  return anneau.map(([longitude, latitude]) => [longitude * facteur, -latitude]);
+  return (minY + maxY) / 2;
 }
 
 // Centre des contours dans le carré [0, 1] x [0, 1], sans les déformer
