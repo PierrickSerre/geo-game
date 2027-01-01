@@ -24,18 +24,21 @@
   <!-- À chaque mise en ligne, augmenter partout le numéro ?v= ci-dessous : les
        navigateurs rechargent alors tous les fichiers ensemble, au lieu de
        mélanger d'anciennes versions en cache avec les nouvelles. -->
-  <link rel="stylesheet" href="style.css?v=7">
+  <link rel="stylesheet" href="style.css?v=8">
   <script type="importmap">
     {
       "imports": {
-        "./js/animation.js": "./js/animation.js?v=7",
-        "./js/carte.js": "./js/carte.js?v=7",
-        "./js/defi.js": "./js/defi.js?v=7",
-        "./js/dessin.js": "./js/dessin.js?v=7",
-        "./js/duel.js": "./js/duel.js?v=7",
-        "./js/geo.js": "./js/geo.js?v=7",
-        "./js/progression.js": "./js/progression.js?v=7",
-        "./js/score.js": "./js/score.js?v=7"
+        "./js/animation.js": "./js/animation.js?v=8",
+        "./js/carte.js": "./js/carte.js?v=8",
+        "./js/defi.js": "./js/defi.js?v=8",
+        "./js/dessin.js": "./js/dessin.js?v=8",
+        "./js/duel.js": "./js/duel.js?v=8",
+        "./js/ecran-trajet.js": "./js/ecran-trajet.js?v=8",
+        "./js/geo.js": "./js/geo.js?v=8",
+        "./js/partage.js": "./js/partage.js?v=8",
+        "./js/progression.js": "./js/progression.js?v=8",
+        "./js/score.js": "./js/score.js?v=8",
+        "./js/trajet.js": "./js/trajet.js?v=8"
       }
     }
   </script>
@@ -48,7 +51,7 @@
       }
     }, true);
   </script>
-  <script type="module" src="js/jeu.js?v=7"></script>
+  <script type="module" src="js/jeu.js?v=8"></script>
 </head>
 <body data-ecran="accueil">
   <header class="barre">
@@ -71,6 +74,11 @@
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5h14a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2zM3 10h18M8 2v5M16 2v5M9 15.5l2 2 4-4"/></svg>
           <span><strong>Défi du jour</strong> <span id="defi-texte">Les mêmes 5 départements pour tous</span></span>
           <span class="record-mode"><span id="defi-etiquette">Défi</span> <b id="defi-valeur"></b></span>
+        </button>
+        <button id="jouer-trajet" class="mode trajet" type="button" disabled>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="5" cy="19" r="2.5"/><circle cx="19" cy="5" r="2.5"/><path d="M7.5 19H16a3.5 3.5 0 0 0 0-7H8a3.5 3.5 0 0 1 0-7h8.5"/></svg>
+          <span><strong>Trajet</strong> <span>Reliez deux départements</span></span>
+          <span id="record-trajet" class="record-mode" hidden>Record <b></b></span>
         </button>
         <button id="jouer-duel" class="mode duel" type="button" disabled>
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4l11 11M20 4L9 15M4 4v4M4 4h4M20 4v4M20 4h-4M13 17l4-4M11 17l-4-4M16 16l4 4M8 16l-4 4"/></svg>
@@ -155,6 +163,35 @@
         <button id="recommencer" class="secondaire" type="button">Recommencer</button>
         <button id="valider" class="principal" type="button">Valider</button>
         <button id="suivant" class="principal" type="button" hidden>Département suivant</button>
+      </div>
+    </section>
+
+    <section id="trajet" hidden>
+      <div class="trajet-tete">
+        <p id="trajet-numero" class="progression"></p>
+        <h2 id="trajet-titre" tabindex="-1"></h2>
+        <p id="trajet-message" class="trajet-message" role="status"></p>
+      </div>
+      <div class="trajet-jeu">
+        <form id="trajet-formulaire" class="trajet-formulaire">
+          <input id="trajet-champ" type="text" maxlength="40" placeholder="Nom ou numéro" aria-label="Nom ou numéro d'un département" role="combobox" aria-expanded="false" aria-controls="trajet-propositions" aria-autocomplete="list" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" enterkeyhint="go">
+          <button id="trajet-valider" class="principal" type="submit">OK</button>
+          <ul id="trajet-propositions" class="propositions" role="listbox" aria-label="Propositions" hidden></ul>
+        </form>
+        <button id="trajet-suivant" class="principal" type="button" hidden>Trajet suivant</button>
+        <div id="trajet-fin" class="trajet-fin" hidden>
+          <p id="trajet-record" class="record"></p>
+          <div class="actions">
+            <button id="trajet-accueil" type="button">Accueil</button>
+            <button id="trajet-partager" type="button">Partager</button>
+            <button id="trajet-rejouer" class="principal" type="button">Rejouer</button>
+          </div>
+        </div>
+      </div>
+      <svg id="trajet-carte" class="trajet-carte progression" role="img" aria-label="Carte du trajet"></svg>
+      <div class="trajet-pied">
+        <ul id="trajet-nommes" class="nommes" aria-label="Départements nommés"></ul>
+        <button id="trajet-aide" class="lien" type="button">Coup de pouce (2 essais)</button>
       </div>
     </section>
 

@@ -258,13 +258,14 @@ footer {
   font-size: 0.75rem;
 }
 
-[data-ecran="manche"] footer {
+[data-ecran="manche"] footer,
+[data-ecran="trajet"] footer {
   display: none;
 }
 
 /* Téléphone : pendant une manche, la barre ne garde que l'icône du logo. */
 @media (max-width: 40rem) {
-  [data-ecran="manche"] .logo span {
+  :is([data-ecran="manche"], [data-ecran="trajet"]) .logo span {
     position: absolute;
     clip-path: inset(50%);
   }
@@ -435,6 +436,11 @@ footer {
   font-size: 1.3rem;
   font-style: italic;
   font-weight: 800;
+}
+
+button.trajet {
+  --touche: #0b7d6b;
+  --touche-ombre: #064c41;
 }
 
 button.duel {
@@ -1074,6 +1080,283 @@ button.lien {
 
   .score {
     font-size: 2.5rem;
+  }
+}
+
+/* Mode trajet : question, saisie, carte, départements nommés. */
+
+/* L'écran tient dans la hauteur visible (--vue), clavier du téléphone compris. */
+[data-ecran="trajet"] {
+  height: 100dvh;
+  height: var(--vue, 100dvh);
+  min-height: 0;
+}
+
+[data-ecran="trajet"] main {
+  min-height: 0;
+  padding-bottom: 0.6rem;
+}
+
+#trajet {
+  display: grid;
+  grid-template: "tete" auto "jeu" auto "carte" minmax(11rem, 1fr) "pied" auto / minmax(0, 1fr);
+  gap: 0.6rem;
+  min-height: 0;
+}
+
+.trajet-tete {
+  grid-area: tete;
+}
+
+#trajet h2 {
+  font-size: 1.35rem;
+  text-wrap: balance;
+}
+
+#trajet-numero {
+  display: none;
+}
+
+#trajet h2 span {
+  display: inline-block;
+}
+
+.trajet-message {
+  min-height: 1.45em;
+  margin-top: 0.2rem;
+  color: var(--couleur, var(--texte-doux));
+  font-size: 0.95rem;
+  font-weight: 500;
+}
+
+.trajet-jeu {
+  position: relative;
+  z-index: 1; /* les propositions passent sur la carte */
+  grid-area: jeu;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0.5rem;
+}
+
+.trajet-formulaire {
+  display: flex;
+  gap: 0.6rem;
+}
+
+.trajet-formulaire input {
+  flex: 1;
+  min-width: 0;
+  min-height: 3rem;
+  padding: 0 1rem;
+  border: 2px solid var(--filet);
+  border-radius: 0.9rem;
+  background: var(--panneau);
+  color: var(--texte);
+  font: inherit;
+  font-size: 1.1rem;
+  font-weight: 600;
+}
+
+.trajet-formulaire input::placeholder {
+  color: var(--texte-doux);
+  font-weight: 400;
+}
+
+.propositions {
+  position: absolute;
+  top: calc(100% + 0.4rem);
+  left: 0;
+  width: 100%;
+  margin: 0;
+  padding: 0.3rem;
+  border: 1px solid var(--filet);
+  border-radius: 0.9rem;
+  background: #0a2c45;
+  box-shadow: 0 14px 30px rgb(0 0 0 / 40%);
+  list-style: none;
+}
+
+.propositions li {
+  display: flex;
+  align-items: center;
+  gap: 0.7rem;
+  min-height: 2.6rem;
+  padding: 0 0.6rem;
+  border-radius: 0.65rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.propositions li:hover,
+.propositions [aria-selected="true"] {
+  background: #1d5f88;
+}
+
+.propositions .plaque {
+  font-size: 0.8rem;
+}
+
+.trajet-carte {
+  grid-area: carte;
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  overflow: visible;
+}
+
+.trajet-pied {
+  grid-area: pied;
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  min-height: 2.25rem;
+}
+
+.trajet-pied .lien {
+  flex: none;
+  margin-left: auto;
+}
+
+/* Sur une ligne qui défile, le dernier nommé en premier. */
+.nommes {
+  display: flex;
+  gap: 0.35rem;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  overflow-x: auto;
+  list-style: none;
+  scrollbar-width: none;
+}
+
+.nommes li {
+  flex: none;
+  padding: 0.2rem 0.65rem;
+  border-radius: 1rem;
+  background: var(--couleur);
+  color: #0b2233;
+  font-size: 0.85rem;
+  font-weight: 700;
+}
+
+/* Couleur du message, de la carte et de la liste. Sans état : départ et arrivée. */
+[data-etat="bon"] { --couleur: var(--haut); }
+[data-etat="detour"] { --couleur: var(--moyen); }
+[data-etat="loin"] { --couleur: var(--bas); }
+[data-etat="aide"] { --couleur: var(--ecume); }
+[data-etat="manque"] { --couleur: var(--adverse-clair); } /* montré à la fin */
+
+.etape .dessus {
+  fill: var(--couleur, #fff);
+  stroke: #0b2a3f;
+  stroke-width: 2;
+  stroke-linejoin: round;
+}
+
+.numero,
+.nom-etape {
+  font-style: italic;
+  font-weight: 800;
+  text-anchor: middle;
+}
+
+.numero {
+  fill: #0b2233;
+  stroke: var(--couleur, #fff); /* détache le numéro de la route */
+  stroke-width: 10;
+  stroke-linejoin: round;
+  paint-order: stroke;
+  font-size: 30px;
+}
+
+.nom-etape {
+  fill: #fff;
+  stroke: #06243a;
+  stroke-width: 9;
+  stroke-linejoin: round;
+  paint-order: stroke;
+  font-size: 36px;
+}
+
+.route {
+  fill: none;
+  stroke: #06243a;
+  stroke-width: 7;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-dasharray: 1;
+}
+
+.trajet-fin {
+  display: grid;
+  justify-items: center;
+  gap: 0.6rem;
+}
+
+.trajet-fin .actions button {
+  padding: 0 0.5rem;
+}
+
+@media (max-width: 40rem) {
+  .numero {
+    font-size: 40px;
+  }
+
+  .nom-etape {
+    font-size: 56px;
+    stroke-width: 13;
+  }
+}
+
+/* Écran large ou téléphone couché : panneau à gauche, carte à droite. */
+@media (min-width: 56rem), (orientation: landscape) and (min-width: 34rem) and (max-height: 500px) {
+  #trajet {
+    grid-template: "tete carte" auto "jeu carte" auto "pied carte" 1fr / minmax(15rem, 24rem) minmax(0, 1fr);
+    gap: 1rem clamp(1rem, 4vw, 4rem);
+    width: 100%;
+    max-width: 90rem;
+    margin: 0 auto;
+  }
+
+  .trajet-pied {
+    flex-direction: column;
+    align-items: flex-start;
+    min-height: 0;
+  }
+
+  .trajet-pied .lien {
+    order: -1;
+    margin: 0 0 0 -0.5rem;
+  }
+
+  .nommes {
+    flex-wrap: wrap;
+    overflow: visible;
+  }
+}
+
+@media (min-width: 56rem) and (min-height: 501px) {
+  #trajet {
+    padding-top: clamp(0rem, 12vh, 8rem);
+  }
+
+  #trajet-numero {
+    display: block;
+  }
+
+  #trajet h2 {
+    margin: 0.3rem 0 0.8rem;
+    font-size: clamp(1.75rem, 3vw, 2.6rem);
+  }
+
+  .trajet-message {
+    min-height: 2.9em; /* deux lignes, pour ne pas décaler la saisie */
+    font-size: 1.1rem;
+  }
+
+  .trajet-carte {
+    margin-top: calc(-1 * clamp(0rem, 12vh, 8rem));
+    height: calc(100% + clamp(0rem, 12vh, 8rem));
   }
 }
 

@@ -9,6 +9,7 @@ const ECHELLE = 100;
 const INCLINAISON = 0.82; // écrasement vertical : 1 = vue de dessus
 const FALAISE = 42;       // épaisseur du plateau
 const LEVEE = 46;         // hauteur d'un département soulevé
+const LEVEE_ETAPE = 21;   // idem dans le mode trajet, où ils sont nombreux
 const PAS = 3;            // écart entre deux tranches de falaise
 const MARGE = 75;
 const NB_TEINTES = 5;     // voir --terre-0 et --vierge-0 dans style.css
@@ -84,26 +85,28 @@ function empiler(parent, hauteur, balise, attributs) {
   return tranches;
 }
 
-// Renvoie { colorier }, pour afficher les scores du joueur sur la carte.
-export function dessinerCarte(svg, departements) {
+// Le plateau et ses départements, communs aux deux cartes en relief.
+// margeCote : place laissée à gauche et à droite pour les hauts-fonds.
+function dessinerPlateau(svg, departements, margeCote = MARGE) {
   const contours = new Map(departements.map((d) => [d.code, placer(d.anneau)]));
   const teintes = choisirTeintes(departements);
   const { gauche, haut, largeur, hauteur } = limites([...contours.values()].flat());
   svg.setAttribute('viewBox', [
-    gauche - MARGE, haut - MARGE, largeur + 2 * MARGE, hauteur + 2 * MARGE + FALAISE,
+    gauche - margeCote, haut - MARGE, largeur + 2 * margeCote, hauteur + 2 * MARGE + FALAISE,
   ].map(Math.round).join(' '));
   svg.replaceChildren();
 
+  const cle = `cotes-${svg.id}`; // un identifiant par carte
   const defs = ajouter(svg, 'defs');
   const cotes = silhouette(departements.map((d) => d.anneau))
     .filter((contour) => contour.length > 10); // écarte les interstices entre départements
-  ajouter(defs, 'path', { id: 'cotes', d: cotes.map((c) => enChemin(placer(c))).join('') });
+  ajouter(defs, 'path', { id: cle, d: cotes.map((c) => enChemin(placer(c))).join('') });
 
   // Hauts-fonds : des halos clairs autour des côtes.
   for (const epaisseur of [150, 95, 45]) {
-    ajouter(svg, 'use', { href: '#cotes', class: 'haut-fond', y: FALAISE, 'stroke-width': epaisseur });
+    ajouter(svg, 'use', { href: `#${cle}`, class: 'haut-fond', y: FALAISE, 'stroke-width': epaisseur });
   }
-  empiler(svg, FALAISE, 'use', { href: '#cotes' })
+  empiler(svg, FALAISE, 'use', { href: `#${cle}` })
     .forEach((tranche, i) => tranche.setAttribute('y', FALAISE - i * PAS));
 
   const sol = ajouter(svg, 'g');
@@ -113,7 +116,22 @@ export function dessinerCarte(svg, departements) {
     style: `--terre: var(--terre-${teintes.get(code)}); --vierge: var(--vierge-${teintes.get(code)})`,
     'data-code': code,
   })]));
-  ajouter(svg, 'use', { href: '#cotes', class: 'littoral' });
+  ajouter(svg, 'use', { href: `#${cle}`, class: 'littoral' });
+  return { contours, sol, traces, cadre: { gauche, droite: gauche + largeur } };
+}
+
+// Centre d'un département, pour y placer un texte ou un repère.
+const centrer = (contour) => [0, 1].map((i) => contour.reduce((s, p) => s + p[i], 0) / contour.length);
+
+// Fait monter un élément, avec un léger rebond.
+const monter = (element, h) => element.animate(
+  [{ transform: 'translateY(0)' }, { transform: `translateY(${-h}px)` }],
+  { duration: animationsReduites() ? 0 : 450, easing: 'cubic-bezier(.3, 1.6, .5, 1)', fill: 'forwards' },
+);
+
+// Renvoie { colorier }, pour afficher les scores du joueur sur la carte.
+export function dessinerCarte(svg, departements) {
+  const { contours, sol, traces } = dessinerPlateau(svg, departements);
   const avant = ajouter(svg, 'g', { class: 'souleve' });
 
   let actuel = null;
@@ -129,15 +147,11 @@ export function dessinerCarte(svg, departements) {
     const score = scores[code];
     if (score !== undefined) dessus.dataset.niveau = niveau(score);
     const nom = ajouter(avant, 'text', {
-      x: contour.reduce((s, p) => s + p[0], 0) / contour.length,
+      x: centrer(contour)[0],
       y: Math.min(...contour.map((p) => p[1])) - 16,
     });
     nom.textContent = departements.find((d) => d.code === code).nom;
     if (score !== undefined) nom.textContent += ` : ${score}`;
-    const monter = (element, h) => element.animate(
-      [{ transform: 'translateY(0)' }, { transform: `translateY(${-h}px)` }],
-      { duration: animationsReduites() ? 0 : 450, easing: 'cubic-bezier(.3, 1.6, .5, 1)', fill: 'forwards' },
-    );
     tranches.forEach((tranche, i) => monter(tranche, i * PAS));
     monter(dessus, LEVEE);
     monter(nom, LEVEE);
@@ -178,6 +192,69 @@ export function dessinerCarte(svg, departements) {
       const code = actuel;
       actuel = null;
       soulever(code); // met à jour la couleur et l'étiquette
+    },
+  };
+}
+
+// Carte du mode trajet, avec les mêmes reliefs. Les départements nommés se
+// soulèvent et prennent la couleur de leur état (voir .etape dans style.css).
+export function dessinerCarteTrajet(svg, departements) {
+  const { contours, cadre } = dessinerPlateau(svg, departements, 10); // la plus grande possible
+  // De bas en haut : reliefs, route, numéros et noms.
+  const etapes = ajouter(svg, 'g');
+  const route = ajouter(svg, 'g');
+  const textes = ajouter(svg, 'g');
+  const noms = new Map(departements.map(({ code, nom }) => [code, nom]));
+  const sommet = (code) => Math.min(...contours.get(code).map((p) => p[1]));
+  const bas = (code) => Math.max(...contours.get(code).map((p) => p[1]));
+
+  function poser(code, etat) {
+    const contour = contours.get(code);
+    const d = enChemin(contour);
+    const groupe = ajouter(etapes, 'g', { class: 'etape', 'data-etat': etat, 'data-code': code });
+    // Du nord au sud : chacun cache un peu celui de derrière.
+    const suivant = [...etapes.children].find((g) => g !== groupe && bas(g.dataset.code) > bas(code));
+    if (suivant) suivant.before(groupe);
+    const tranches = empiler(groupe, LEVEE_ETAPE, 'path', { d });
+    const dessus = ajouter(groupe, 'path', { d, class: 'dessus' });
+    tranches.forEach((tranche, i) => monter(tranche, i * PAS));
+    monter(dessus, LEVEE_ETAPE);
+    const zone = limites(contour);
+    if (Math.max(zone.largeur, zone.hauteur) < 45) return; // pas la place d'un numéro
+    const [x, y] = centrer(contour);
+    const numero = ajouter(textes, 'text', { x, y, class: 'numero', dy: '0.35em', 'data-etat': etat });
+    numero.textContent = code;
+    monter(numero, LEVEE_ETAPE);
+  }
+
+  return {
+    // Efface le trajet précédent et place le départ et l'arrivée.
+    preparer(depart, arrivee) {
+      for (const calque of [etapes, route, textes]) calque.replaceChildren();
+      // Le nom du plus au nord au-dessus, l'autre en dessous : rien entre les deux.
+      const nord = bas(depart) < bas(arrivee) ? depart : arrivee;
+      for (const code of [depart, arrivee]) {
+        poser(code, 'extremite');
+        const nom = ajouter(textes, 'text', {
+          class: 'nom-etape',
+          y: code === nord ? sommet(code) - LEVEE_ETAPE - 14 : bas(code) + 8,
+          'dominant-baseline': code === nord ? 'auto' : 'hanging',
+        });
+        nom.textContent = noms.get(code);
+        // Un nom long près d'un bord reste au-dessus de la carte.
+        const moitie = nom.getComputedTextLength() / 2;
+        const [x] = centrer(contours.get(code));
+        nom.setAttribute('x', Math.min(Math.max(x, cadre.gauche + moitie), cadre.droite - moitie));
+      }
+    },
+    poser,
+    // Relie les étapes, du départ à l'arrivée.
+    tracerRoute(codes) {
+      const points = codes.map((code) => centrer(contours.get(code)))
+        .map(([x, y]) => `${x.toFixed(1)} ${(y - LEVEE_ETAPE).toFixed(1)}`);
+      const ligne = ajouter(route, 'path', { class: 'route', d: `M${points.join('L')}`, pathLength: 1 });
+      ligne.animate([{ strokeDashoffset: 1 }, { strokeDashoffset: 0 }],
+        { duration: animationsReduites() ? 0 : 900, easing: 'ease-in-out', fill: 'forwards' });
     },
   };
 }

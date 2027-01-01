@@ -1,5 +1,5 @@
 // Progression du joueur : record et meilleur score par département pour
-// chaque mode, et avancement du défi du jour. Tout reste dans le navigateur (localStorage).
+// chaque mode, avancement du défi du jour et record du mode trajet. Tout reste dans le navigateur (localStorage).
 
 const CLE = 'geo-game.progression';
 export const MODES = ['classique', 'facile'];
@@ -26,6 +26,7 @@ function nettoyer(brut) {
     };
   }
   donnees.defi = nettoyerDefi(brut?.defi);
+  donnees.trajets = estScore(brut?.trajets, 10000) ? brut.trajets : 0; // record : trajets d'affilée
   return donnees;
 }
 
@@ -105,6 +106,11 @@ export function creerProgression(stockage = stockageNavigateur()) {
         defi.serie = defi.dernierFini === numero - 1 ? defi.serie + 1 : 1;
         defi.dernierFini = numero;
       }
+      ecrire();
+    },
+    enregistrerTrajets(nombre) {
+      const { trajets } = lire();
+      donnees.trajets = Math.max(trajets, nombre);
       ecrire();
     },
     effacer() {
